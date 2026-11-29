@@ -4,8 +4,9 @@ Cross-cutting HTTP surface: liveness probes and OpenAPI UI. No domain tables.
 
 ## Public API
 
-- `register(app)` — mount `GET /health` and `/api-docs`
+- `register(app)` — mount `GET /health`, `GET /config` and `/api-docs`
 - `buildHealthPayload(service)`, `HEALTH_HTTP_PATH`, `HEALTH_WS_PATH`
+- `getFeatureFlags()`, `isFeatureEnabled(feature)`, `parseFeatureFlags(raw)`, `OPTIONAL_FEATURES`
 - `swaggerRouter`, `SWAGGER_MOUNT`
 
 ## Tables
@@ -14,14 +15,15 @@ None.
 
 ## Env
 
-None required.
+- `FEATURES_ENABLED` (optional): comma list of `superjob avito jsjob telegram tgOutreach learning crypto` or `all`. Unset = launch scope (HH core only). Composition root skips `register()` of disabled board modules.
 
 ## Routes
 
-| Method | Path | Auth |
-|--------|------|------|
-| GET | `/health` | no (liveness, no DB) |
-| GET | `/api-docs` | no when enabled (Swagger UI) |
+| Method | Path        | Auth                                                 |
+| ------ | ----------- | ---------------------------------------------------- |
+| GET    | `/health`   | no (liveness, no DB)                                 |
+| GET    | `/config`   | no — `{ features: { <flag>: boolean } }`, no secrets |
+| GET    | `/api-docs` | no when enabled (Swagger UI)                         |
 
 WS liveness uses the same `/health` path via `server/wsHealth.ts` + `buildHealthPayload`.
 
