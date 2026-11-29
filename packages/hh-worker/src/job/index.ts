@@ -16,6 +16,8 @@ export type {
 } from './types.js';
 export { createJobStoreBroadcast, extractCaptchaSrc } from './jobStoreBroadcast.js';
 export { processJob } from './processJob.js';
+export { isValidHhJobId } from './jobId.js';
+export { isPathInsideJobsDir } from './jobsDirPath.js';
 export {
     JOBS_DIR,
     captchaAnswerPath,

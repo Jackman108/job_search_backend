@@ -1,4 +1,5 @@
 import fs from 'fs';
+import path from 'path';
 import type {
     GetFeedbackParams,
     HhJob,
@@ -7,9 +8,10 @@ import type {
     SendFeedbackParams,
     SyncResumeParams,
 } from '@market-hunter/contracts';
+import { isPathInsideJobsDir, isValidHhJobId } from '@market-hunter/hh-worker/job';
 import { cancelJobsForUser } from '../infrastructure/worker/cancelJobs.js';
 import { queueGetFeedback, queueSendFeedback, queueSyncResume } from '../infrastructure/worker/enqueue.js';
-import { listJobs, readJob, updateJob, writeCaptchaAnswer } from '../infrastructure/worker/jobStore.js';
+import { JOBS_DIR, listJobs, readJob, updateJob, writeCaptchaAnswer } from '../infrastructure/worker/jobStore.js';
 import { hhJobsConfig } from '../module.config.js';
 import { toPublicJobListItem, toPublicJobStatus } from '../domain/publicJob.js';
 
@@ -51,10 +53,11 @@ export function listUserJobs(userId: string, limitRaw?: number): HhJobListItem[]
         .map(toPublicJobListItem);
 }
 
-export type JobErr = { ok: false; status: 403 | 404 | 409; message: string };
+export type JobErr = { ok: false; status: 400 | 403 | 404 | 409; message: string };
 export type OwnedJob = { ok: true; job: HhJob };
 
 export function getOwnedJob(jobId: string, userId: string): OwnedJob | JobErr {
+    if (!isValidHhJobId(jobId)) return { ok: false, status: 400, message: 'Invalid job id.' };
     const job = readJob(jobId);
     if (!job) return { ok: false, status: 404, message: 'Job not found.' };
     if (job.userId !== userId) return { ok: false, status: 403, message: 'Forbidden.' };
@@ -105,8 +108,16 @@ export function resolveCaptchaImagePath(jobId: string, userId: string): { ok: tr
     const owned = getOwnedJob(jobId, userId);
     if (!owned.ok) return owned;
     const filePath = owned.job.captchaImagePath;
-    if (!filePath || !fs.existsSync(filePath) || fs.statSync(filePath).size < 32) {
+    if (!filePath) {
         return { ok: false, status: 404, message: 'CAPTCHA image not ready.' };
     }
-    return { ok: true, filePath };
+    const resolved = path.resolve(filePath);
+    // S15: never stream a path outside the jobs dir (symlink / poisoned captchaImagePath).
+    if (!isPathInsideJobsDir(resolved, JOBS_DIR)) {
+        return { ok: false, status: 404, message: 'CAPTCHA image not ready.' };
+    }
+    if (!fs.existsSync(resolved) || fs.statSync(resolved).size < 32) {
+        return { ok: false, status: 404, message: 'CAPTCHA image not ready.' };
+    }
+    return { ok: true, filePath: resolved };
 }
