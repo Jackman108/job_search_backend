@@ -158,13 +158,21 @@ export async function processVacancy({
         stage('cover letter', String(data.id));
         let coverToggle = await scrollToElementIfNotFound(page, SELECTORS.COVER_LETTER_TOGGLE);
         if (!coverToggle) {
-            // Magritte modal: «Добавить сопроводительное» without stable data-qa.
+            // Magritte: «Добавить сопроводительное» or full-page «Добавить» next to letter label.
             await page
                 .evaluate(() => {
                     const nodes = Array.from(document.querySelectorAll('a, button, [role="button"], span'));
-                    const hit = nodes.find((el) =>
-                        /Добавить сопроводительн/i.test((el.textContent || '').replace(/\s+/g, ' ').trim()),
-                    ) as HTMLElement | undefined;
+                    const norm = (el: Element) => (el.textContent || '').replace(/\s+/g, ' ').trim();
+                    let hit = nodes.find((el) => /^Добавить сопроводительн/i.test(norm(el))) as HTMLElement | undefined;
+                    if (!hit) {
+                        const letterLabel = nodes.find((el) => /^Сопроводительное письмо$/i.test(norm(el)));
+                        const root = letterLabel?.closest('section, form, div') || letterLabel?.parentElement;
+                        if (root) {
+                            hit = Array.from(root.querySelectorAll('a, button, [role="button"], span')).find((el) =>
+                                /^Добавить$/i.test(norm(el)),
+                            ) as HTMLElement | undefined;
+                        }
+                    }
                     hit?.click();
                     return Boolean(hit);
                 })
