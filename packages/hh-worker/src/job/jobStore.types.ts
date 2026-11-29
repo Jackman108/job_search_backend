@@ -12,8 +12,9 @@ import type {
 } from '@market-hunter/contracts';
 
 /**
- * Job progress SoT port (Apply-aspect S5a).
- * File store is the default; Redis/Bull adapter plugs in later when concurrency hurts.
+ * Job progress SoT port (Apply-aspect S5a/S5b).
+ * File store remains claim/read SoT. With `HH_JOB_STORE=redis`, writes also mirror
+ * JSON to Redis and publish queued ids to Bull (`mh-hh-jobs`) for S5c consumers.
  */
 export type JobStorePort = {
     readonly jobsDir: string;
