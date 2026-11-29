@@ -8,8 +8,8 @@ import type { HhJob, HhJobKind } from './job.js';
 /** Where a vacancy / apply job originated. */
 export type VacancySource = 'hh' | 'telegram';
 
-/** Job kinds that participate in the apply aspect (HH today; TG ingest later). */
-export type ApplyJobKind = HhJobKind | 'tgIngest';
+/** Job kinds that participate in the apply aspect (HH + TG ingest). */
+export type ApplyJobKind = HhJobKind;
 
 /**
  * Apply-aspect job DTO — existing HhJob plus explicit source.

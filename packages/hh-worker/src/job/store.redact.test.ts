@@ -31,7 +31,10 @@ describe('writeJob redacts password (S2)', () => {
         assert.equal(raw.includes('super-secret'), false);
         const again = readJob(job.id);
         assert.ok(again);
-        assert.equal(again.payload.password, '');
-        assert.equal(again.payload.email, 'a@b.c');
+        assert.equal(again.kind, 'sendFeedback');
+        if (again.kind === 'sendFeedback') {
+            assert.equal(again.payload.password, '');
+            assert.equal(again.payload.email, 'a@b.c');
+        }
     });
 });

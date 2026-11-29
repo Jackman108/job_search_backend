@@ -4,6 +4,7 @@ export type {
     HhApplySummary,
     SendFeedbackParams,
     SyncResumeParams,
+    TgIngestParams,
 } from './payload.js';
 export type {
     GetFeedbackJob,
@@ -13,6 +14,7 @@ export type {
     HhJobStatus,
     SendFeedbackJob,
     SyncResumeJob,
+    TgIngestJob,
 } from './job.js';
 export type {
     CaptchaAnswerBody,

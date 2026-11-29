@@ -23,6 +23,11 @@ export interface SyncResumeParams {
     password: string;
 }
 
+/** Telegram channel poll once (no HH credentials). */
+export interface TgIngestParams {
+    userId: string;
+}
+
 /** Why the apply loop finished (done-modal copy). */
 export type HhApplyEndReason = 'last_page' | 'page_cap' | 'apply_cap' | 'dry_run' | 'stopped' | 'aborted';
 
