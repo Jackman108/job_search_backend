@@ -12,8 +12,16 @@ type DbRow = {
     primary_url: string | null;
     target_site: string | null;
     urls: string[] | null;
+    contact_email: string | null;
+    contact_phone: string | null;
+    posted_at: Date | string | null;
     ingested_at: Date | string;
 };
+
+function iso(v: Date | string | null | undefined): string | null {
+    if (v == null) return null;
+    return v instanceof Date ? v.toISOString() : String(v);
+}
 
 function mapRow(r: DbRow): TgInboxRow {
     return {
@@ -27,7 +35,10 @@ function mapRow(r: DbRow): TgInboxRow {
         primaryUrl: r.primary_url || r.hh_vacancy_url,
         targetSite: r.target_site || (r.hh_vacancy_url ? 'hh' : null),
         urls: Array.isArray(r.urls) ? r.urls : [],
-        ingestedAt: r.ingested_at instanceof Date ? r.ingested_at.toISOString() : String(r.ingested_at),
+        contactEmail: r.contact_email,
+        contactPhone: r.contact_phone,
+        postedAt: iso(r.posted_at),
+        ingestedAt: iso(r.ingested_at) || new Date(0).toISOString(),
     };
 }
 
@@ -43,10 +54,13 @@ export async function listTgMessages(limit: number): Promise<TgInboxRow[]> {
                 m.primary_url,
                 m.target_site,
                 m.urls,
+                m.contact_email,
+                m.contact_phone,
+                m.posted_at,
                 m.ingested_at
          FROM tg_message m
          JOIN tg_source s ON s.id = m.source_id
-         ORDER BY m.ingested_at DESC
+         ORDER BY COALESCE(m.posted_at, m.ingested_at) DESC
          LIMIT $1`,
         [limit],
     );

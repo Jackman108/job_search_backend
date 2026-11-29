@@ -21,10 +21,11 @@ describe('normalizeTgText', () => {
         assert.deepEqual(n.urls, []);
     });
 
-    it('marks JS-role title as jsjob harness when no board URL', () => {
-        const n = normalizeTgText('Acme — Senior JavaScript Developer');
-        assert.equal(n.targetSite, 'jsjob');
-        assert.ok(n.primaryUrl);
+    it('keeps TG-only row without inventing other board sites', () => {
+        const n = normalizeTgText('Acme — Senior JavaScript Developer\nhr@acme.ru');
+        assert.equal(n.targetSite, null);
+        assert.equal(n.contactEmail, 'hr@acme.ru');
+        assert.equal(n.primaryUrl, null);
     });
 });
 

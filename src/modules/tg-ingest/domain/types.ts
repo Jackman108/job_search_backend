@@ -9,5 +9,8 @@ export type TgInboxRow = {
     primaryUrl: string | null;
     targetSite: string | null;
     urls: string[];
+    contactEmail: string | null;
+    contactPhone: string | null;
+    postedAt: string | null;
     ingestedAt: string;
 };

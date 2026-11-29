@@ -112,11 +112,8 @@ export async function processJob(id: string, deps: ProcessJobDeps): Promise<void
             });
             broadcast.broadcast(finished?.lastEvent || `HH job ${id} done (getFeedback)`);
         } else if (job.kind === 'tgIngest') {
-            const token = process.env.TG_BOT_TOKEN;
-            if (!token) {
-                throw new Error('TG_BOT_TOKEN missing — set env before TG ingest job');
-            }
-            const { createPool, runIngestOnce } = await import('@market-hunter/tg-ingest');
+            // TG contour only — board SERPs write to their own tables via site jobs (not here).
+            const { createPool, runOpenChannelIngest } = await import('@market-hunter/tg-ingest');
             const pool = createPool({
                 host: process.env.DB_HOST || 'localhost',
                 port: Number(process.env.DB_PORT || 5432),
@@ -125,12 +122,15 @@ export async function processJob(id: string, deps: ProcessJobDeps): Promise<void
                 database: process.env.DB_NAME || 'job_search',
             });
             try {
-                broadcast.broadcast('TG ingest started');
-                const result = await runIngestOnce({ botToken: token, pool });
+                broadcast.broadcast('TG open-channel ingest (7d) started');
+                const lookbackDays = Number(process.env.TG_LOOKBACK_DAYS || 7);
+                const result = await runOpenChannelIngest({ pool, lookbackDays });
                 if (readJob(id)?.status === 'cancelled') {
                     return;
                 }
-                const msg = `TG ingest inserted=${result.inserted} skipped=${result.skipped}`;
+                const failHint =
+                    result.channelsFail > 0 ? ` fails=${result.channelsFail} e.g. ${result.errors[0] || ''}` : '';
+                const msg = `TG open ingest inserted=${result.inserted} skipped=${result.skipped} channelsOk=${result.channelsOk}${failHint}`;
                 updateJob(id, {
                     status: 'done',
                     finishedAt: new Date().toISOString(),
