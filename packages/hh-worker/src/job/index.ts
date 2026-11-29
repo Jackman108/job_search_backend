@@ -14,6 +14,8 @@ export type {
     SendFeedbackJob,
     SyncResumeJob,
 } from './types.js';
+export type { JobStorePort } from './jobStore.types.js';
+export { createFileJobStore } from './createFileJobStore.js';
 export { createJobStoreBroadcast, extractCaptchaSrc } from './jobStoreBroadcast.js';
 export { processJob } from './processJob.js';
 export { isValidHhJobId } from './jobId.js';
