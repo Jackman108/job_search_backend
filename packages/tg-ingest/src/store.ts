@@ -80,13 +80,17 @@ export async function upsertMessage(
         hhVacancyUrl: string | null;
         primaryUrl?: string | null;
         targetSite?: string | null;
+        contactEmail?: string | null;
+        contactPhone?: string | null;
+        postedAt?: Date | null;
         createdAt: Date | null;
     },
 ): Promise<'inserted' | 'exists'> {
     const r = await client.query(
         `INSERT INTO tg_message
-            (source_id, message_id, text, title, company, urls, hh_vacancy_url, primary_url, target_site, created_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,COALESCE($10, NOW()))
+            (source_id, message_id, text, title, company, urls, hh_vacancy_url, primary_url, target_site,
+             contact_email, contact_phone, posted_at, created_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,COALESCE($13, NOW()))
          ON CONFLICT (source_id, message_id) DO NOTHING
          RETURNING id`,
         [
@@ -99,6 +103,9 @@ export async function upsertMessage(
             row.hhVacancyUrl,
             row.primaryUrl ?? row.hhVacancyUrl,
             row.targetSite ?? (row.hhVacancyUrl ? 'hh' : null),
+            row.contactEmail ?? null,
+            row.contactPhone ?? null,
+            row.postedAt ?? row.createdAt,
             row.createdAt,
         ],
     );

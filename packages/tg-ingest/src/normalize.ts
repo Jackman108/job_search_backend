@@ -1,6 +1,7 @@
-/** Extract vacancy-ish fields from a Telegram channel message body. */
+/** Normalize vacancy-ish post text (TG channel or board card body). */
 
-import { pickPrimaryBoard, titleLooksLikeJsRole, type IngestBoardSite } from './detectBoard.js';
+import { pickPrimaryBoard, type IngestBoardSite } from './detectBoard.js';
+import { pickPrimaryEmail, pickPrimaryPhone } from './extractContacts.js';
 
 const URL_RE = /https?:\/\/[^\s<>'")\]]+/gi;
 const HH_VACANCY_RE = /https?:\/\/(?:[\w.-]+\.)?hh\.ru\/vacancy\/\d+[^\s<>'")\]]*/i;
@@ -12,6 +13,8 @@ export type NormalizedTgMessage = {
     hhVacancyUrl: string | null;
     primaryUrl: string | null;
     targetSite: IngestBoardSite | null;
+    contactEmail: string | null;
+    contactPhone: string | null;
 };
 
 export function extractUrls(text: string | null | undefined): string[] {
@@ -53,11 +56,6 @@ export function normalizeTgText(text: string | null | undefined): NormalizedTgMe
         }
     }
 
-    // JS Job test harness: JS-role title without board URL → synthetic jsjob primary
-    if (!primary && titleLooksLikeJsRole(title)) {
-        primary = { site: 'jsjob', vacancyUrl: 'https://jsjob.test/vacancy/synthetic' };
-    }
-
     return {
         title,
         company,
@@ -65,5 +63,7 @@ export function normalizeTgText(text: string | null | undefined): NormalizedTgMe
         hhVacancyUrl,
         primaryUrl: primary?.vacancyUrl ?? hhVacancyUrl,
         targetSite: primary?.site ?? (hhVacancyUrl ? 'hh' : null),
+        contactEmail: pickPrimaryEmail(text),
+        contactPhone: pickPrimaryPhone(text),
     };
 }
