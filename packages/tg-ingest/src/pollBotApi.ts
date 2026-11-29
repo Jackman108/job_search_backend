@@ -46,7 +46,16 @@ export async function pollOnce(opts: {
     if (opts.offset != null) params.set('offset', String(opts.offset));
 
     const url = `https://api.telegram.org/bot${opts.botToken}/getUpdates?${params}`;
-    const res = await fetchFn(url);
+    let res: Response;
+    try {
+        res = await fetchFn(url);
+    } catch (err) {
+        const cause = err instanceof Error && 'cause' in err ? (err as Error & { cause?: Error }).cause : undefined;
+        const detail = cause?.message || (err instanceof Error ? err.message : String(err));
+        throw new Error(
+            `Telegram getUpdates network error: ${detail}. Check VPN/firewall reachability to api.telegram.org:443.`,
+        );
+    }
     if (!res.ok) {
         throw new Error(`Telegram getUpdates HTTP ${res.status}`);
     }
