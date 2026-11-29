@@ -2,6 +2,7 @@ import { buildOutreachDraftText } from '../domain/draftText.js';
 import { assertCanApprove, assertCanSend, normalizeOutreachEmail, resolveSendOutcome } from '../domain/outreachFlow.js';
 import type { TgOutreachDraft, TgOutreachStatus } from '../domain/types.js';
 import { resolveSendMode, tgOutreachConfig } from '../module.config.js';
+import { readSmtpConfig, sendSmtpMail } from '../infra/smtpMailer.js';
 import {
     findMessagesWithEmail,
     getOutreachDraft,
@@ -97,9 +98,30 @@ export async function sendDraft(
     }
     const mode = resolveSendMode();
     const outcome = resolveSendOutcome(mode, draft);
-    if (!outcome.ok) {
-        return { ok: false, status: 400, message: outcome.message, code: outcome.code };
+
+    if (outcome.mode === 'smtp') {
+        const cfg = readSmtpConfig();
+        if (!cfg) {
+            return {
+                ok: false,
+                status: 400,
+                message: 'SMTP not configured (need SMTP_HOST/USER/PASS).',
+                code: 'SMTP_NOT_CONFIGURED',
+            };
+        }
+        try {
+            await sendSmtpMail(cfg, { to: draft.toEmail, subject: draft.subject, text: draft.body });
+        } catch (err) {
+            const message = err instanceof Error ? err.message : 'SMTP send failed';
+            await updateOutreachStatus(userId, id, {
+                status: 'failed',
+                sendMode: 'smtp',
+                error: message.slice(0, 500),
+            });
+            return { ok: false, status: 400, message, code: 'SMTP_SEND_FAILED' };
+        }
     }
+
     const updated = await updateOutreachStatus(userId, id, {
         status: 'sent',
         sendMode: outcome.mode,
@@ -107,5 +129,10 @@ export async function sendDraft(
         sentAt: new Date(),
     });
     if (!updated) return { ok: false, status: 404, message: 'Draft not found.' };
-    return { ok: true, draft: updated, mailtoUrl: outcome.mailtoUrl, mode: outcome.mode };
+    return {
+        ok: true,
+        draft: updated,
+        mailtoUrl: outcome.mode === 'mailto' ? outcome.mailtoUrl : undefined,
+        mode: outcome.mode,
+    };
 }

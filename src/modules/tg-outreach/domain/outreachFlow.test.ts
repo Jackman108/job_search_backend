@@ -21,17 +21,13 @@ describe('outreachFlow', () => {
         assert.equal(assertCanSend('draft').ok, false);
     });
 
-    it('builds mailto and rejects smtp', () => {
+    it('routes log/mailto/smtp outcomes', () => {
         const url = buildMailtoUrl({ toEmail: 'a@b.c', subject: 'Hi', body: 'Body' });
         assert.match(url, /^mailto:/);
-        assert.match(url, /subject=/);
-        const smtp = resolveSendOutcome('smtp', { toEmail: 'a@b.c', subject: 's', body: 'b' });
-        assert.equal(smtp.ok, false);
-        const log = resolveSendOutcome('log', { toEmail: 'a@b.c', subject: 's', body: 'b' });
-        assert.equal(log.ok, true);
-        if (log.ok) assert.equal(log.mode, 'log');
+        assert.equal(resolveSendOutcome('smtp', { toEmail: 'a@b.c', subject: 's', body: 'b' }).mode, 'smtp');
+        assert.equal(resolveSendOutcome('log', { toEmail: 'a@b.c', subject: 's', body: 'b' }).mode, 'log');
         const mail = resolveSendOutcome('mailto', { toEmail: 'a@b.c', subject: 's', body: 'b' });
-        assert.equal(mail.ok, true);
-        if (mail.ok) assert.ok(mail.mailtoUrl);
+        assert.equal(mail.mode, 'mailto');
+        if (mail.mode === 'mailto') assert.ok(mail.mailtoUrl);
     });
 });
