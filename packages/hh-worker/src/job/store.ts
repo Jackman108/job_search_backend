@@ -11,6 +11,8 @@ import type {
     SyncResumeParams,
     TgIngestJob,
     TgIngestParams,
+    TgSiteApplyJob,
+    TgSiteApplyParams,
     VacancySource,
 } from '@market-hunter/contracts';
 import { isValidHhJobId } from './jobId.js';
@@ -87,7 +89,7 @@ function parseJobJson(raw: string): HhJob {
 
 /** Strip HH password from job payload before disk write (S2). Worker loads via credentialsRepo. */
 export function redactJobForDisk(job: HhJob): HhJob {
-    if (job.kind === 'tgIngest' || !job.payload || typeof job.payload !== 'object') {
+    if (job.kind === 'tgIngest' || job.kind === 'tgSiteApply' || !job.payload || typeof job.payload !== 'object') {
         return job;
     }
     const payload = { ...job.payload, password: '' };
@@ -203,6 +205,20 @@ export function enqueueTgIngest(payload: TgIngestParams): TgIngestJob {
     const job: TgIngestJob = {
         id: randomUUID(),
         kind: 'tgIngest',
+        status: 'queued',
+        createdAt: new Date().toISOString(),
+        userId: payload.userId,
+        payload,
+        source: 'telegram',
+    };
+    writeJob(job);
+    return job;
+}
+
+export function enqueueTgSiteApply(payload: TgSiteApplyParams): TgSiteApplyJob {
+    const job: TgSiteApplyJob = {
+        id: randomUUID(),
+        kind: 'tgSiteApply',
         status: 'queued',
         createdAt: new Date().toISOString(),
         userId: payload.userId,

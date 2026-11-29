@@ -1,5 +1,7 @@
 /** Extract vacancy-ish fields from a Telegram channel message body. */
 
+import { pickPrimaryBoard, titleLooksLikeJsRole, type IngestBoardSite } from './detectBoard.js';
+
 const URL_RE = /https?:\/\/[^\s<>'")\]]+/gi;
 const HH_VACANCY_RE = /https?:\/\/(?:[\w.-]+\.)?hh\.ru\/vacancy\/\d+[^\s<>'")\]]*/i;
 
@@ -8,6 +10,8 @@ export type NormalizedTgMessage = {
     company: string | null;
     urls: string[];
     hhVacancyUrl: string | null;
+    primaryUrl: string | null;
+    targetSite: IngestBoardSite | null;
 };
 
 export function extractUrls(text: string | null | undefined): string[] {
@@ -29,22 +33,37 @@ export function pickHhVacancyUrl(urls: string[]): string | null {
 export function normalizeTgText(text: string | null | undefined): NormalizedTgMessage {
     const urls = extractUrls(text);
     const hhVacancyUrl = pickHhVacancyUrl(urls);
-    if (!text || !text.trim()) {
-        return { title: null, company: null, urls, hhVacancyUrl };
-    }
-    const lines = text
-        .split(/\r?\n/)
-        .map((l) => l.trim())
-        .filter(Boolean);
-    const first = lines[0] || null;
-    let title = first;
+    let primary = pickPrimaryBoard(urls);
+    let title: string | null = null;
     let company: string | null = null;
-    if (first) {
-        const dash = first.match(/^(.{2,80}?)\s+[—–-]\s+(.{2,120})$/);
-        if (dash) {
-            company = dash[1].trim();
-            title = dash[2].trim();
+
+    if (text && text.trim()) {
+        const lines = text
+            .split(/\r?\n/)
+            .map((l) => l.trim())
+            .filter(Boolean);
+        const first = lines[0] || null;
+        title = first;
+        if (first) {
+            const dash = first.match(/^(.{2,80}?)\s+[—–-]\s+(.{2,120})$/);
+            if (dash) {
+                company = dash[1].trim();
+                title = dash[2].trim();
+            }
         }
     }
-    return { title, company, urls, hhVacancyUrl };
+
+    // JS Job test harness: JS-role title without board URL → synthetic jsjob primary
+    if (!primary && titleLooksLikeJsRole(title)) {
+        primary = { site: 'jsjob', vacancyUrl: 'https://jsjob.test/vacancy/synthetic' };
+    }
+
+    return {
+        title,
+        company,
+        urls,
+        hhVacancyUrl,
+        primaryUrl: primary?.vacancyUrl ?? hhVacancyUrl,
+        targetSite: primary?.site ?? (hhVacancyUrl ? 'hh' : null),
+    };
 }

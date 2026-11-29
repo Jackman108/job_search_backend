@@ -31,6 +31,8 @@ export async function runIngestOnce(opts: {
                 company: row.company,
                 urls: row.urls,
                 hhVacancyUrl: row.hhVacancyUrl,
+                primaryUrl: row.primaryUrl,
+                targetSite: row.targetSite,
                 createdAt: row.createdAt,
             });
             if (status === 'inserted') inserted += 1;

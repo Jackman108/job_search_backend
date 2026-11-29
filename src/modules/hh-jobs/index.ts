@@ -24,7 +24,7 @@ export { toPublicJobListItem, toPublicJobStatus } from './domain/publicJob.js';
 export { hhEnqueueRateLimit, resetHhEnqueueRateLimit } from './http/hhEnqueueRateLimit.js';
 export { cancelJobsForUser } from './infrastructure/worker/cancelJobs.js';
 export { spawnWorker } from './infrastructure/worker/spawnWorker.js';
-export { enqueueTgIngest } from './infrastructure/worker/jobStore.js';
+export { enqueueTgIngest, enqueueTgSiteApply } from './infrastructure/worker/jobStore.js';
 
 /** Composition entry: validate config + mount HH job HTTP routes. */
 export function register(app: express.Application): void {

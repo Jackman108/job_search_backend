@@ -17,6 +17,8 @@ export type IngestRow = {
     company: string | null;
     urls: string[];
     hhVacancyUrl: string | null;
+    primaryUrl: string | null;
+    targetSite: string | null;
     createdAt: Date | null;
 };
 
@@ -70,6 +72,8 @@ export async function pollOnce(opts: {
             company: n.company,
             urls: n.urls,
             hhVacancyUrl: n.hhVacancyUrl,
+            primaryUrl: n.primaryUrl,
+            targetSite: n.targetSite,
             createdAt: msg.date ? new Date(msg.date * 1000) : null,
         });
     }
