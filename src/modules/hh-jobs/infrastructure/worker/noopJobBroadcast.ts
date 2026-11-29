@@ -1,5 +1,5 @@
 import type { JobBroadcast } from '@market-hunter/hh-worker/job';
-import { logger } from '../utils/index.js';
+import { logger } from '../../../../utils/logger.js';
 
 /**
  * Detached worker cannot reach the API process WebSocket server.

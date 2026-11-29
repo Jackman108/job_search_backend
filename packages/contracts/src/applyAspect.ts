@@ -20,10 +20,11 @@ export type ApplyJob = HhJob & {
 };
 
 /** Canonical feedback status strings used in UI / DB after mapping. */
-export type ApplyFeedbackStatus = 'Отклик отправлен' | 'Резюме просмотрено' | 'Приглашение' | 'Отказ' | 'Неизвестно';
+export type ApplyFeedbackStatus =
+    'Не рассмотрен' | 'Резюме просмотрено' | 'Приглашение' | 'Отказ' | 'Вакансия в архиве';
 
 /**
- * Port: map provider-raw status text → ApplyFeedbackStatus (or legacy Russian labels).
- * HH implementation today: `@market-hunter/hh-worker` `mapFeedbackStatus` (unchanged in S0).
+ * Port: map provider-raw status text → ApplyFeedbackStatus labels.
+ * Shared impl: `mapFeedbackStatus` in this package (AUDIT S1).
  */
 export type StatusMapper = (raw: string | undefined | null, source?: VacancySource) => string;
