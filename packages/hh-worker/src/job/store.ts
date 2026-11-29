@@ -11,6 +11,7 @@ import type {
     SyncResumeParams,
     TgIngestJob,
     TgIngestParams,
+    VacancySource,
 } from '@market-hunter/contracts';
 import { isValidHhJobId } from './jobId.js';
 
@@ -158,7 +159,7 @@ export function claimQueuedJob(id: string): HhJob | null {
     } as Partial<HhJob>);
 }
 
-export function enqueueSendFeedback(payload: SendFeedbackParams): SendFeedbackJob {
+export function enqueueSendFeedback(payload: SendFeedbackParams, opts?: { source?: VacancySource }): SendFeedbackJob {
     const job: SendFeedbackJob = {
         id: randomUUID(),
         kind: 'sendFeedback',
@@ -166,6 +167,7 @@ export function enqueueSendFeedback(payload: SendFeedbackParams): SendFeedbackJo
         createdAt: new Date().toISOString(),
         userId: payload.userId,
         payload,
+        source: opts?.source,
     };
     writeJob(job);
     return job;

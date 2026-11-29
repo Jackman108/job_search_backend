@@ -1,12 +1,11 @@
-import type { HhJob, HhJobKind } from './job.js';
+import type { HhJob, HhJobKind, VacancySource } from './job.js';
 
 /**
  * Apply-aspect ports (AUDIT S0). HH runtime still uses HhJob*; Telegram will share these
  * shapes without moving Puppeteer. See docs/APPLY-ASPECT.md.
  */
 
-/** Where a vacancy / apply job originated. */
-export type VacancySource = 'hh' | 'telegram';
+export type { VacancySource };
 
 /** Job kinds that participate in the apply aspect (HH + TG ingest). */
 export type ApplyJobKind = HhJobKind;
