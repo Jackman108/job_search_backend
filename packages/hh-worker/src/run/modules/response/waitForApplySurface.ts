@@ -1,15 +1,46 @@
 import { Page } from 'puppeteer';
 import { SELECTORS, TIMEOUTS } from '@market-hunter/hh-worker/config';
 
+/** Resolve true on first success; false when all miss or deadline hits. */
+function firstTrue(probes: Promise<boolean>[], timeoutMs: number): Promise<boolean> {
+    return new Promise((resolve) => {
+        let pending = probes.length;
+        if (pending === 0) {
+            resolve(false);
+            return;
+        }
+        let settled = false;
+        const finish = (value: boolean) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            resolve(value);
+        };
+        const timer = setTimeout(() => finish(false), timeoutMs);
+        for (const probe of probes) {
+            probe.then(
+                (hit) => {
+                    if (hit) finish(true);
+                    else if (--pending === 0) finish(false);
+                },
+                () => {
+                    if (--pending === 0) finish(false);
+                },
+            );
+        }
+    });
+}
+
 /**
  * After «Откликнуться», Magritte may take a beat to mount letter / submit / questions.
  * Returns false if the vacancy page still looks untouched (CTA only).
  *
- * Magritte 2026 ships both a popup (often without role=dialog) and a full-page
- * `/applicant/vacancy_response*` form — detect both, not only data-qa.
+ * Magritte 2026 mounts the response UI in a closed shadow tree often enough that
+ * `document.querySelector` / `body.innerText` miss it — Puppeteer text selectors
+ * (`::-p-text`) pierce shadow roots, so race those with the light-DOM probe.
  */
 export async function waitForApplySurface(page: Page, timeout = TIMEOUTS.MODAL): Promise<boolean> {
-    const handle = await page
+    const lightDom = page
         .waitForFunction(
             (sels) => {
                 const visible = (el: Element | null) => {
@@ -30,7 +61,6 @@ export async function waitForApplySurface(page: Page, timeout = TIMEOUTS.MODAL):
                 const path = location.pathname || '';
                 if (/vacancy_response|applicant\/vacancy_response/i.test(path)) return true;
 
-                // Magritte response popup — may omit role=dialog / stable data-qa.
                 const dialogs = Array.from(
                     document.querySelectorAll(
                         '[role="dialog"], [data-qa*="response-popup"], [data-qa*="vacancy-response"], [class*="magritte"] [class*="modal"], [class*="Modal"]',
@@ -46,27 +76,32 @@ export async function waitForApplySurface(page: Page, timeout = TIMEOUTS.MODAL):
 
                 const body = document.body?.innerText || '';
                 if (/уже\s+откликались|Вы\s+откликнулись|Отклик\s+отправлен/i.test(body)) return true;
-
-                // Full-page Magritte apply form (not a dialog).
                 if (
                     /Отклик на вакансию/i.test(body) &&
                     /Резюме для отклика|Сопроводительн|Добавить сопроводительн/i.test(body)
                 ) {
                     return true;
                 }
-
-                // Visible cover-letter CTA without data-qa (popup or page).
-                const nodes = Array.from(document.querySelectorAll('a, button, [role="button"], span'));
-                for (const el of nodes) {
-                    if (!visible(el)) continue;
-                    const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
-                    if (/^Добавить сопроводительн/i.test(t)) return true;
-                }
                 return false;
             },
             { timeout },
             SELECTORS,
         )
-        .catch(() => null);
-    return Boolean(handle);
+        .then(() => true)
+        .catch(() => false);
+
+    // Shadow-piercing text probes (Puppeteer 22 `::-p-text`).
+    const shadowTexts = [
+        'Отклик на вакансию',
+        'Добавить сопроводительное',
+        'Резюме для отклика',
+        'Сопроводительное письмо',
+    ].map((text) =>
+        page
+            .waitForSelector(`::-p-text(${text})`, { timeout, visible: true })
+            .then(() => true)
+            .catch(() => false),
+    );
+
+    return firstTrue([lightDom, ...shadowTexts], timeout + 500);
 }

@@ -62,5 +62,13 @@ export async function submitApplyResponse(page: Page): Promise<boolean> {
             return false;
         })
         .catch(() => false);
-    return viaDialog;
+    if (viaDialog) return true;
+
+    // Closed-shadow Magritte CTA — pierce with Puppeteer text selector.
+    const pierced = await page.$('::-p-text(Откликнуться)').catch(() => null);
+    if (pierced) {
+        await pierced.click().catch(() => undefined);
+        return true;
+    }
+    return false;
 }
