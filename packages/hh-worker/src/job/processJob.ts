@@ -129,9 +129,7 @@ export async function processJob(id: string, deps: ProcessJobDeps): Promise<void
                     return;
                 }
                 const failHint =
-                    result.channelsFail > 0
-                        ? ` fails=${result.channelsFail} e.g. ${result.errors[0] || ''}`
-                        : '';
+                    result.channelsFail > 0 ? ` fails=${result.channelsFail} e.g. ${result.errors[0] || ''}` : '';
                 const msg = `TG open ingest inserted=${result.inserted} skipped=${result.skipped} channelsOk=${result.channelsOk}${failHint}`;
                 updateJob(id, {
                     status: 'done',

@@ -9,10 +9,7 @@ export type ChannelSeed = {
 };
 
 export function loadChannelSeed(seedPath?: string): ChannelSeed {
-    const p =
-        seedPath ||
-        process.env.TG_CHANNELS_SEED ||
-        path.resolve(process.cwd(), 'data/tg-channels.seed.json');
+    const p = seedPath || process.env.TG_CHANNELS_SEED || path.resolve(process.cwd(), 'data/tg-channels.seed.json');
     const raw = fs.readFileSync(p, 'utf8');
     const j = JSON.parse(raw) as ChannelSeed;
     if (!Array.isArray(j.channels) || j.channels.length === 0) {
