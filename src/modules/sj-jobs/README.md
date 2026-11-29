@@ -1,26 +1,33 @@
 # sj-jobs
 
-SuperJob worker enqueue (contour twin of `hh-jobs` / `tg-jobs`).
+SuperJob worker enqueue (SERP + apply) — contour twin of `hh-jobs`.
 
 ## Public API
 
-- `register(app)` — shell (no routes until SERP/apply)
+- `register(app)` — mount routes
+- `enqueueSjSerpJob(payload)`
+- `enqueueSjApplyJob(payload)`
 
 ## Tables
 
-None for jobs (`.hh-jobs` files). Vacancy/feedback rows: `sj_vacancies` / `sj_feedbacks`.
+None for jobs (`.hh-jobs` files). Rows: `sj_vacancies` / `sj_feedbacks`.
 
 ## Env
 
 | Var | Role |
 |-----|------|
-| `SUPERJOB_TOKEN` | API app id (`X-Api-App-Id`) — used when `sjApply` / SERP land |
+| `SUPERJOB_TOKEN` | API app id (`X-Api-App-Id`) — required for SERP/apply |
 | `SUPERJOB_RESUME_ID` | resume id for apply |
 
 ## Routes
 
-None yet. Planned: start SERP / apply → 202 + jobId (`sjSerp`, `sjApply`).
+| Method | Path | Notes |
+|--------|------|-------|
+| POST | `/sj/serp` | body `{ keyword, count?, page? }` → 202 + jobId (`sjSerp`) |
+| POST | `/sj/apply` | body `{ vacancyUrl, message? }` → 202 + jobId (`sjApply`) |
+
+Poll: `GET /jobs/:jobId`.
 
 ## Security
 
-JWT required on future mutating routes. Tokens only from env; never in job files.
+JWT required. Tokens only from env; never in job files.

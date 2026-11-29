@@ -41,6 +41,24 @@ export interface TgSiteApplyParams {
     testHarness?: boolean;
 }
 
+/** SuperJob vacancy search → sj_vacancies. */
+export interface SjSerpParams {
+    userId: string;
+    keyword: string;
+    /** Page size (API `count`), default 20, max 100. */
+    count?: number;
+    /** 0-based page. */
+    page?: number;
+}
+
+/** SuperJob apply one vacancy via API (sj contour). */
+export interface SjApplyParams {
+    userId: string;
+    vacancyUrl: string;
+    title?: string;
+    message?: string;
+}
+
 /** Why the apply loop finished (done-modal copy). */
 export type HhApplyEndReason = 'last_page' | 'page_cap' | 'apply_cap' | 'dry_run' | 'stopped' | 'aborted';
 

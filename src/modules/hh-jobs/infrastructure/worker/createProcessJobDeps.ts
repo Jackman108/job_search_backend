@@ -3,6 +3,7 @@ import { getChatFeedback, saveChatFeedback } from '../../../feedback/index.js';
 import { incrementSpinCount, updateSuccessfulResponsesCount } from '../../../profile/index.js';
 import { upsertResumeFromHh } from '../../../resume/index.js';
 import { getVacancyAuthByUserId } from '../../../search-profile/index.js';
+import { saveSjVacancy } from '../../../sj-vacancies/index.js';
 import { getVacanciesUser, saveVacancy } from '../../../vacancies/index.js';
 import { noopJobBroadcast } from './noopJobBroadcast.js';
 
@@ -27,6 +28,9 @@ export function createProcessJobDeps(): ProcessJobDeps {
         },
         resumeRepo: {
             upsertFromHh: upsertResumeFromHh,
+        },
+        sjVacancyRepo: {
+            upsertVacancy: saveSjVacancy,
         },
         credentialsRepo: {
             getDecryptedByUserId: async (userId, email) => {

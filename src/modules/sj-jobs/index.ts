@@ -1,9 +1,12 @@
 import type express from 'express';
 import { validateSjJobsConfig } from './module.config.js';
+import { registerSjJobRoutes } from './http/sjJob.routes.js';
 
 export { sjJobsConfig } from './module.config.js';
+export { enqueueSjSerpJob, enqueueSjApplyJob } from './application/sjJobService.js';
+export { SjJobController } from './http/SjJobController.js';
 
-/** Shell: routes for sjSerp/sjApply land with OPEN-WORK #21. */
-export function register(_app: express.Application): void {
+export function register(app: express.Application): void {
     validateSjJobsConfig();
+    registerSjJobRoutes(app);
 }
