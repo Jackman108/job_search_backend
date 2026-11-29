@@ -167,15 +167,21 @@ export async function navigateAndProcessVacancies({
                         // (do not tear down the browser; that hid found-count UI on error).
                         stage('captcha', 'unsolved — continue queue');
                         consecutiveApplyFailures += 1;
-                        liveSerpUrl = page.url();
                         patchLiveApplySummary(jobId, counters, pagesVisited);
                         await ensureSerpReady(page, liveSerpUrl).catch(() => undefined);
                         continue;
                     }
 
                     consecutiveApplyFailures = result === 'fail' ? consecutiveApplyFailures + 1 : 0;
-                    liveSerpUrl = page.url();
+                    // Never replace SERP url with /vacancy/* — that poisoned the next ensureSerpReady.
+                    const afterUrl = page.url();
+                    if (/\/search\/vacancy/i.test(afterUrl) || /vacancy_search/i.test(afterUrl)) {
+                        liveSerpUrl = afterUrl;
+                    }
                     patchLiveApplySummary(jobId, counters, pagesVisited);
+                    if (!(await page.evaluate(() => /\/search\/vacancy/i.test(location.pathname)).catch(() => false))) {
+                        await ensureSerpReady(page, liveSerpUrl).catch(() => undefined);
+                    }
                 } catch (err) {
                     consecutiveApplyFailures += 1;
                     console.error(`Error processing vacancy with ID ${data.id}:`, err);

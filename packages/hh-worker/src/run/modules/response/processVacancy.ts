@@ -66,16 +66,17 @@ async function saveSuccess(
 }
 
 async function leaveApplySurface(page: ProcessVacancyParams['page'], serpUrl?: string): Promise<void> {
-    // Bound teardown — Magritte modal / shadow dismiss must not stall the apply loop.
-    const tearDown = async () => {
-        await dismissApplyExtras(page);
-        await settle();
-        await ensureSerpReady(page, serpUrl);
-    };
-    await Promise.race([
-        tearDown().catch(() => undefined),
-        new Promise<void>((resolve) => setTimeout(resolve, TIMEOUTS.MODAL)),
-    ]);
+    // Prefer hard SERP goto — Magritte often leaves us on /vacancy/* after submit.
+    // Do not race-abort ensureSerpReady at MODAL (20s): that left the page on the
+    // vacancy and the next getVacancies burned LONG (120s) waiting for SERP cards.
+    await dismissApplyExtras(page).catch(() => undefined);
+    await settle();
+    if (serpUrl) {
+        await page.goto(serpUrl, { waitUntil: 'domcontentloaded', timeout: TIMEOUTS.LONG }).catch(() => undefined);
+        await page.waitForSelector(SELECTORS.VACANCY_CARD, { timeout: TIMEOUTS.SEARCH }).catch(() => null);
+        return;
+    }
+    await ensureSerpReady(page, serpUrl).catch(() => undefined);
 }
 
 export async function processVacancy({

@@ -10,7 +10,12 @@ import { normalizeHhVacancyTitle } from '../../helpers/normalizeHhVacancyTitle.j
  */
 export async function getVacancies(page: Page): Promise<VacancyWithResponse[]> {
     try {
-        await page.waitForSelector(SELECTORS.VACANCY_CARD, { timeout: TIMEOUTS.LONG });
+        // SEARCH (10s), not LONG (120s): after a bad leaveApply we may still be on
+        // /vacancy/* — return [] so the loop can recover instead of hanging 2 minutes.
+        const cards = await page
+            .waitForSelector(SELECTORS.VACANCY_CARD, { timeout: TIMEOUTS.SEARCH })
+            .catch(() => null);
+        if (!cards) return [];
         const rows = await page.evaluate((selectors) => {
             const cards = Array.from(document.querySelectorAll(selectors.VACANCY_CARD));
             return cards.map((card) => {
