@@ -21,6 +21,7 @@ const files = [
     ...walk('src'),
     ...walk(path.join('packages', 'hh-worker', 'src')),
     ...walk(path.join('packages', 'contracts', 'src')),
+    ...walk(path.join('packages', 'tg-ingest', 'src')),
 ];
 if (files.length === 0) {
     console.log('No *.test.ts files found');
