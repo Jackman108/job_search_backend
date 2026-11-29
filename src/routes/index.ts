@@ -19,6 +19,7 @@ import { register as registerSjJobs } from '../modules/sj-jobs/index.js';
 import { register as registerSjVacancies } from '../modules/sj-vacancies/index.js';
 import { register as registerTgIngest } from '../modules/tg-ingest/index.js';
 import { register as registerTgJobs } from '../modules/tg-jobs/index.js';
+import { register as registerTgOutreach } from '../modules/tg-outreach/index.js';
 import { register as registerVacancies } from '../modules/vacancies/index.js';
 
 /** Mount all domain modules + system (health/OpenAPI). Legacy route shims removed (Phase 8b). */
@@ -44,4 +45,5 @@ export const initializeRoutes = (app: express.Application) => {
     registerHhJobs(app);
     registerTgIngest(app);
     registerTgJobs(app);
+    registerTgOutreach(app);
 };
