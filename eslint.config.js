@@ -8,7 +8,12 @@ export default [
         ignores: ['dist/**', 'node_modules/**', 'eslint.config.js', '.eslintrc.cjs'],
     },
     {
-        files: ['src/**/*.ts', 'packages/hh-worker/src/**/*.ts', 'packages/contracts/src/**/*.ts'],
+        files: [
+            'src/**/*.ts',
+            'packages/hh-worker/src/**/*.ts',
+            'packages/contracts/src/**/*.ts',
+            'packages/tg-ingest/src/**/*.ts',
+        ],
         languageOptions: {
             parser: tsParser,
             ecmaVersion: 2022,

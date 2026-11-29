@@ -32,6 +32,11 @@
             "@repositories/*": ["./src/repositories/*"]
         }
     },
-    "include": ["src/**/*", "packages/hh-worker/src/**/*", "packages/contracts/src/**/*"],
+    "include": [
+        "src/**/*",
+        "packages/hh-worker/src/**/*",
+        "packages/contracts/src/**/*",
+        "packages/tg-ingest/src/**/*"
+    ],
     "exclude": ["node_modules", "dist"]
 }

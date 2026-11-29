@@ -1,0 +1,50 @@
+/** Extract vacancy-ish fields from a Telegram channel message body. */
+
+const URL_RE = /https?:\/\/[^\s<>'")\]]+/gi;
+const HH_VACANCY_RE = /https?:\/\/(?:[\w.-]+\.)?hh\.ru\/vacancy\/\d+[^\s<>'")\]]*/i;
+
+export type NormalizedTgMessage = {
+    title: string | null;
+    company: string | null;
+    urls: string[];
+    hhVacancyUrl: string | null;
+};
+
+export function extractUrls(text: string | null | undefined): string[] {
+    if (!text) return [];
+    const found = text.match(URL_RE) || [];
+    const cleaned = found.map((u) => u.replace(/[.,;:!?]+$/, ''));
+    return [...new Set(cleaned)];
+}
+
+export function pickHhVacancyUrl(urls: string[]): string | null {
+    for (const u of urls) {
+        const m = u.match(HH_VACANCY_RE);
+        if (m) return m[0];
+    }
+    return null;
+}
+
+/** First non-empty line as title; optional «Company — Title» split. */
+export function normalizeTgText(text: string | null | undefined): NormalizedTgMessage {
+    const urls = extractUrls(text);
+    const hhVacancyUrl = pickHhVacancyUrl(urls);
+    if (!text || !text.trim()) {
+        return { title: null, company: null, urls, hhVacancyUrl };
+    }
+    const lines = text
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+    const first = lines[0] || null;
+    let title = first;
+    let company: string | null = null;
+    if (first) {
+        const dash = first.match(/^(.{2,80}?)\s+[—–-]\s+(.{2,120})$/);
+        if (dash) {
+            company = dash[1].trim();
+            title = dash[2].trim();
+        }
+    }
+    return { title, company, urls, hhVacancyUrl };
+}
