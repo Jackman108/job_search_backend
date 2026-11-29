@@ -1,5 +1,7 @@
 /** Pure S6 webhook gate: signature → event key → claim → process. */
 
+import { timingSafeEqual } from 'node:crypto';
+
 export type WebhookClaim = 'claimed' | 'duplicate';
 
 export type WebhookGateDecision = 'reject_signature' | 'reject_event' | 'skip_duplicate' | 'process';
@@ -23,14 +25,14 @@ export function resolveWebpayEventKey(data: Record<string, unknown>): string | n
     return `${String(order)}:${String(tid)}:${String(status)}`;
 }
 
+/** Constant-time compare via `crypto.timingSafeEqual`. */
 export function signaturesMatch(expectedHex: string, received: string): boolean {
     if (!expectedHex || !received) return false;
     if (expectedHex.length !== received.length) return false;
-    let mismatch = 0;
-    for (let i = 0; i < expectedHex.length; i++) {
-        mismatch |= expectedHex.charCodeAt(i) ^ received.charCodeAt(i);
-    }
-    return mismatch === 0;
+    const a = Buffer.from(expectedHex, 'utf8');
+    const b = Buffer.from(received, 'utf8');
+    if (a.length !== b.length) return false;
+    return timingSafeEqual(a, b);
 }
 
 export function decideWebhookGate(input: {

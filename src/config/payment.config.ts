@@ -2,9 +2,15 @@ import { ENV } from './base.config.js';
 import { PaymentMethod } from '../interface/index.js';
 
 /**
- * Флаг использования мок-провайдера для режима разработки
+ * Explicit payment mock bypass (webhooks skip HMAC; mock init paths).
+ * Set `PAYMENT_MOCK=1` in .env. If unset, development still mocks (compat); production never.
  */
-export const USE_MOCK_PROVIDER = ENV.isDevelopment;
+const mockEnv = (process.env.PAYMENT_MOCK || '').trim().toLowerCase();
+export const PAYMENT_MOCK =
+    mockEnv === '1' || mockEnv === 'true' || mockEnv === 'yes' || (mockEnv === '' && ENV.isDevelopment);
+
+/** @deprecated Prefer PAYMENT_MOCK — kept as alias for existing imports. */
+export const USE_MOCK_PROVIDER = PAYMENT_MOCK;
 
 /**
  * URL для редиректов клиента после обработки платежей

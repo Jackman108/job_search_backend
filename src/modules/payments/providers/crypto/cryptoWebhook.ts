@@ -1,4 +1,4 @@
-import { USE_MOCK_PROVIDER } from '@config';
+import { PAYMENT_MOCK } from '@config';
 import { nowpaymentsApi, updatePaymentStatuses, validateNowPaymentsSignature, withErrorHandling } from '@integrations';
 import { CryptoPaymentDetails, PaymentResult, PaymentStatus } from '../../../../interface/index.js';
 import { executeQuery, logger } from '../../../../utils/index.js';
@@ -21,7 +21,7 @@ export const processWebhook = async (
         logger.info('Processing crypto webhook', { hasRawBody: Boolean(rawBody) });
 
         const signatureOk =
-            USE_MOCK_PROVIDER ||
+            PAYMENT_MOCK ||
             validateNowPaymentsSignature(
                 rawBody && looksLikeJsonObject(rawBody) ? safeJsonParse(rawBody) : webhookData,
                 signature,
@@ -58,7 +58,7 @@ export const processWebhook = async (
         }
 
         const cryptoPayment = cryptoPayments[0];
-        const normalizedStatus = USE_MOCK_PROVIDER ? payment_status : nowpaymentsApi.mapPaymentStatus(payment_status);
+        const normalizedStatus = PAYMENT_MOCK ? payment_status : nowpaymentsApi.mapPaymentStatus(payment_status);
 
         if (!cryptoPayment.id) {
             logger.error('Missing crypto payment ID', { nowPaymentsId });

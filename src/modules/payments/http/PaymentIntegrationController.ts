@@ -12,6 +12,7 @@ import { AuthenticatedRequest, RefundPaymentParams } from '../../../interface/in
 import { handleControllerError, handleErrors, handleSuccess } from '@middlewares';
 import { logger } from '../../../utils/index.js';
 import { Request, Response } from 'express';
+import { readPaymentWebhookSignature } from './webhookSignatureHeader.js';
 
 type RequestWithRawBody = Request & { rawBody?: string };
 
@@ -68,7 +69,7 @@ export class PaymentIntegrationController {
         try {
             const { paymentMethod } = req.params;
             const webhookData = req.body;
-            const signature = (req.headers['x-webhook-signature'] as string) || '';
+            const signature = readPaymentWebhookSignature(req.headers, paymentMethod);
             const rawBody = req.rawBody;
 
             logger.info('Processing payment webhook', {
