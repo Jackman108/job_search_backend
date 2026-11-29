@@ -29,6 +29,7 @@
             "@market-hunter/hh-worker/config": ["./packages/hh-worker/src/config/index.ts"],
             "@market-hunter/hh-worker/lib": ["./packages/hh-worker/src/lib/index.ts"],
             "@market-hunter/hh-worker/types": ["./packages/hh-worker/src/types/index.ts"],
+            "@market-hunter/tg-ingest": ["./packages/tg-ingest/src/index.ts"],
             "@repositories/*": ["./src/repositories/*"]
         }
     },

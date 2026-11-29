@@ -111,6 +111,36 @@ export async function processJob(id: string, deps: ProcessJobDeps): Promise<void
                 lastEventAt: new Date().toISOString(),
             });
             broadcast.broadcast(finished?.lastEvent || `HH job ${id} done (getFeedback)`);
+        } else if (job.kind === 'tgIngest') {
+            const token = process.env.TG_BOT_TOKEN;
+            if (!token) {
+                throw new Error('TG_BOT_TOKEN missing — set env before TG ingest job');
+            }
+            const { createPool, runIngestOnce } = await import('@market-hunter/tg-ingest');
+            const pool = createPool({
+                host: process.env.DB_HOST || 'localhost',
+                port: Number(process.env.DB_PORT || 5432),
+                user: process.env.DB_USER || 'postgres',
+                password: process.env.DB_PASSWORD || 'password',
+                database: process.env.DB_NAME || 'job_search',
+            });
+            try {
+                broadcast.broadcast('TG ingest started');
+                const result = await runIngestOnce({ botToken: token, pool });
+                if (readJob(id)?.status === 'cancelled') {
+                    return;
+                }
+                const msg = `TG ingest inserted=${result.inserted} skipped=${result.skipped}`;
+                updateJob(id, {
+                    status: 'done',
+                    finishedAt: new Date().toISOString(),
+                    lastEvent: msg,
+                    lastEventAt: new Date().toISOString(),
+                });
+                broadcast.broadcast(msg);
+            } finally {
+                await pool.end();
+            }
         } else {
             const payload = await resolvePayloadCredentials(job.payload, deps.credentialsRepo);
             await syncResume(payload, {
