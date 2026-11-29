@@ -243,8 +243,7 @@ export const cryptoService: ICryptoPaymentService = {
 
     updatePayment: async (paymentId: string, params: Partial<CryptoPaymentDetails>) => {
         return withErrorHandling(async () => {
-            const userId = (params as Partial<CryptoPaymentDetails> & { userId?: string }).userId;
-            const { userId: _drop, ...rest } = params as Partial<CryptoPaymentDetails> & { userId?: string };
+            const { userId, ...rest } = params as Partial<CryptoPaymentDetails> & { userId?: string };
             return await updateCryptoPayment(paymentId, rest, userId);
         });
     },
