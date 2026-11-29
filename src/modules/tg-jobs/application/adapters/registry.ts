@@ -1,12 +1,10 @@
 import type { BoardSite } from '@market-hunter/contracts';
-import { detectBoardUrl, parseEnabledBoards } from '../../domain/boardUrl.js';
+import { detectBoardUrl } from '../../domain/boardUrl.js';
 import type { SiteApplyAdapter, SiteDetectHit } from '../../domain/siteApplyAdapter.js';
-import { avitoAdapter } from './avitoAdapter.js';
 import { hhAdapter } from './hhAdapter.js';
-import { jsjobAdapter } from './jsjobAdapter.js';
-import { superjobAdapter } from './superjobAdapter.js';
 
-const ALL: SiteApplyAdapter[] = [hhAdapter, superjobAdapter, avitoAdapter, jsjobAdapter];
+/** TG apply adapters — HH only (multi-site TG apply rolled back). */
+const ALL: SiteApplyAdapter[] = [hhAdapter];
 
 export function getSiteAdapter(site: BoardSite): SiteApplyAdapter | undefined {
     return ALL.find((a) => a.site === site);
@@ -18,10 +16,8 @@ export function detectSite(url: string): SiteDetectHit | null {
 
 export function resolveEnabledAdapter(url: string): SiteApplyAdapter | null {
     const hit = detectSite(url);
-    if (!hit) return null;
-    const enabled = parseEnabledBoards(process.env.TG_APPLY_BOARDS);
-    if (!enabled.has(hit.site)) return null;
-    return getSiteAdapter(hit.site) || null;
+    if (!hit || hit.site !== 'hh') return null;
+    return hhAdapter;
 }
 
 export { ALL as siteAdapters };

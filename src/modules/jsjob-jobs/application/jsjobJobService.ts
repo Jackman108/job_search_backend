@@ -15,7 +15,7 @@ export function enqueueJsJobSerpJob(payload: JsJobSerpParams): { jobId: string }
 }
 
 export function enqueueJsJobApplyJob(payload: JsJobApplyParams): { jobId: string } {
-    cancelJobsForUser(payload.userId, { kinds: ['jsjobApply', 'tgSiteApply'] });
+    cancelJobsForUser(payload.userId, { kinds: ['jsjobApply'] });
     const job = enqueueJsJobApply(payload);
     spawnWorker(job.id);
     return { jobId: job.id };

@@ -14,9 +14,11 @@ describe('boardUrl', () => {
         assert.equal(pickBoardFromUrls(['https://superjob.ru/vacancies/1', 'https://hh.ru/vacancy/2'])?.site, 'hh');
     });
 
-    it('parses TG_APPLY_BOARDS', () => {
-        assert.ok(parseEnabledBoards('hh,jsjob').has('jsjob'));
-        assert.equal(parseEnabledBoards('hh,jsjob').has('avito'), false);
+    it('TG_APPLY_BOARDS is HH-only (ignores other tokens)', () => {
+        assert.ok(parseEnabledBoards('hh,jsjob').has('hh'));
+        assert.equal(parseEnabledBoards('hh,jsjob').has('jsjob'), false);
+        assert.equal(parseEnabledBoards('avito').has('avito'), false);
+        assert.ok(parseEnabledBoards('avito').has('hh'));
     });
 
     it('defaults TG apply allowlist to hh only', () => {
