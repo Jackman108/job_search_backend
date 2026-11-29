@@ -5,6 +5,7 @@ import { URLS, BASE_PATHS } from '@config';
 import { InitializeMiddleware } from '../interface/index.js';
 import { requestLoggerMiddleware } from './requestLogger.middleware.js';
 import { securityHeadersMiddleware } from './securityHeaders.middleware.js';
+import { uploadsStaticGuard } from './uploadsStatic.middleware.js';
 
 const corsOptions: CorsOptions = {
     origin: URLS.domain,
@@ -33,7 +34,8 @@ export const initializeMiddleware: InitializeMiddleware = (app: express.Applicat
     app.use(express.urlencoded({ extended: true, limit: JSON_LIMIT }));
     CorsMiddleware(app);
 
-    app.use('/uploads', express.static(BASE_PATHS.static, { fallthrough: true }));
+    // Public static with UUID-only filenames (A6) — JWT would break <img src>.
+    app.use('/uploads', uploadsStaticGuard, express.static(BASE_PATHS.static, { fallthrough: false, index: false }));
 
     if (!fs.existsSync(BASE_PATHS.uploads)) {
         fs.mkdirSync(BASE_PATHS.uploads, { recursive: true });
