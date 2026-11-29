@@ -1,25 +1,26 @@
 # jsjob-jobs
 
-## Public API
+JS Job contour queue (`jsjobSerp` / `jsjobApply` / feedback refresh).
 
-- `register(app)`
-- `enqueueJsJobSerpJob` / `enqueueJsJobApplyJob`
+## Live default (OPEN-WORK #31)
 
-## Tables
-
-Writes via worker → `jsjob_vacancies`.
+- SERP: public TG `t.me/s/jsjobru` (env `JSJOB_CHANNEL`) → `jsjob_vacancies`
+- Apply: `JSJOB_APPLY_MODE=open` deep-link (no candidate API on jsjob.ru)
+- SoT: `docs/JSJOB-APPLY.md`
 
 ## Env
 
-- `JSJOB_SERP_URL` — optional JSON feed; else harness rows
+| Var | Default | Role |
+|-----|---------|------|
+| `JSJOB_CHANNEL` | `jsjobru` | TG channel for SERP |
+| `JSJOB_SERP_MODE` | `channel` | `channel` \| `url` \| `harness` |
+| `JSJOB_SERP_URL` | — | JSON feed when mode=url |
+| `JSJOB_APPLY_MODE` | `open` | `open` \| `harness` |
 
 ## Routes
 
-| Method | Path           |
-| ------ | -------------- |
-| POST   | `/jsjob/serp`  |
-| POST   | `/jsjob/apply` |
-
-## Security
-
-JWT + userId.
+| Method | Path |
+|--------|------|
+| POST | `/jsjob/serp` |
+| POST | `/jsjob/apply` |
+| POST | `/jsjob/feedback/refresh` |
