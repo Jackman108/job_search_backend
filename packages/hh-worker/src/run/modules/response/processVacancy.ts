@@ -2,7 +2,6 @@ import { createRequire } from 'node:module';
 import { SELECTORS, TIMEOUTS, VACANCY_STATUS } from '@market-hunter/hh-worker/config';
 import { ProcessVacancyParams } from '@market-hunter/hh-worker/types';
 import type { VacancyRepo } from '../../../job/vacancyRepo.types.js';
-import { scrollToElementIfNotFound } from '../../helpers/scrollToElementIfNotFound.js';
 import { stage } from '../../helpers/stageLog.js';
 import { readCaptchaSrc, waitAndSubmitCaptchaAnswer } from '../../helpers/waitForCaptchaAnswer.js';
 import { clickVacancyApply } from './clickVacancyApply.js';
@@ -129,8 +128,9 @@ export async function processVacancy({
             return 'fail';
         }
 
+        // Rare Magritte gate — do not burn MODAL (20s) on every vacancy when absent.
         const relocationModal = await page
-            .waitForSelector(SELECTORS.RELOCATION_MODAL_TITLE, { timeout: TIMEOUTS.MODAL })
+            .waitForSelector(SELECTORS.RELOCATION_MODAL_TITLE, { timeout: TIMEOUTS.SHORT * 2 })
             .catch(() => null);
 
         if (relocationModal) {
@@ -141,7 +141,6 @@ export async function processVacancy({
         }
 
         await page.evaluate(clickResponseLinkTopInPage, SELECTORS);
-        await settle();
 
         const early = await detectEarlyPreflight(page);
         if (early === 'already') {
@@ -162,19 +161,21 @@ export async function processVacancy({
         }
 
         stage('cover letter', String(data.id));
-        let coverToggle = await scrollToElementIfNotFound(page, SELECTORS.COVER_LETTER_TOGGLE);
-        if (!coverToggle) {
-            // Magritte: «Добавить сопроводительное» or full-page «Добавить» (plain .browser.js — no tsx __name).
+        // Short probe only — Magritte often has no data-qa; do not burn SEARCH (10s) twice via scroll helper.
+        const coverToggle = await page
+            .waitForSelector(SELECTORS.COVER_LETTER_TOGGLE, { timeout: TIMEOUTS.SHORT * 2, visible: true })
+            .catch(() => null);
+        if (coverToggle) {
+            await coverToggle.click().catch(() => undefined);
+        } else {
             const opened = await page.evaluate(clickCoverLetterToggleInPage).catch(() => false);
             if (!opened) {
                 const pierced = await page.$('::-p-text(Добавить сопроводительное)').catch(() => null);
                 if (pierced) await pierced.click().catch(() => undefined);
             }
-        } else {
-            await coverToggle.click().catch(() => undefined);
         }
 
-        await page.waitForSelector(SELECTORS.COVER_LETTER_INPUT, { timeout: TIMEOUTS.SEARCH }).catch(() => null);
+        await page.waitForSelector(SELECTORS.COVER_LETTER_INPUT, { timeout: TIMEOUTS.SHORT * 3 }).catch(() => null);
         const coverFilled = await fillNativeValue(page, SELECTORS.COVER_LETTER_INPUT, message);
         if (!coverFilled) {
             stage('cover letter skip', `no input · ${data.id}`);
@@ -194,18 +195,18 @@ export async function processVacancy({
             return 'fail';
         }
 
-        await settle(TIMEOUTS.SHORT * 2);
+        await settle(TIMEOUTS.SHORT);
 
         // Detect success BEFORE dismissApplyExtras — Magritte toasts are the marker and get closed.
         let outcome = await detectApplyOutcome(page);
-        for (let i = 0; i < 8 && !outcome.success && !outcome.captcha && !outcome.formInvalid; i++) {
-            await settle(TIMEOUTS.SHORT);
+        for (let i = 0; i < 5 && !outcome.success && !outcome.captcha && !outcome.formInvalid; i++) {
+            await settle(400);
             outcome = await detectApplyOutcome(page);
         }
 
         await dismissApplyExtras(page);
-        await settle();
         if (!outcome.success && !outcome.captcha && !outcome.formInvalid) {
+            await settle(400);
             outcome = await detectApplyOutcome(page);
         }
 

@@ -18,7 +18,8 @@ async function lightDomApplySurface(page: Page, timeout: number): Promise<boolea
  * so tsx does not inject `__name` into the page context.
  */
 export async function waitForApplySurface(page: Page, timeout = TIMEOUTS.MODAL): Promise<boolean> {
-    const pierceBudget = Math.min(8_000, Math.max(2_000, Math.floor(timeout / 2)));
+    // Short per-probe budget: first hit returns immediately; misses must not stack 8s×4.
+    const pierceBudget = Math.min(2_500, Math.max(1_200, Math.floor(timeout / 6)));
     const pierceTexts = [
         'Отклик на вакансию',
         'Добавить сопроводительное',
@@ -33,6 +34,6 @@ export async function waitForApplySurface(page: Page, timeout = TIMEOUTS.MODAL):
         if (hit) return true;
     }
 
-    const remaining = Math.max(3_000, timeout - pierceBudget);
+    const remaining = Math.max(2_000, timeout - pierceBudget * pierceTexts.length);
     return lightDomApplySurface(page, remaining);
 }

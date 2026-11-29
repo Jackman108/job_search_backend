@@ -4,12 +4,13 @@
  */
 
 export const HH_RATE_LIMIT = {
-    APPLY_BASE_MS: 6500,
-    APPLY_JITTER_MS: 1500,
-    PAGE_BASE_MS: 3000,
-    PAGE_JITTER_MS: 1500,
-    FAILURE_BACKOFF_STEP_MS: 2500,
-    FAILURE_BACKOFF_MAX_MS: 20000,
+    /** Between applies — keep jitter so HH does not see a metronome. Override HH_APPLY_PAUSE_MS. */
+    APPLY_BASE_MS: 4000,
+    APPLY_JITTER_MS: 1000,
+    PAGE_BASE_MS: 2000,
+    PAGE_JITTER_MS: 1000,
+    FAILURE_BACKOFF_STEP_MS: 2000,
+    FAILURE_BACKOFF_MAX_MS: 15000,
 } as const;
 
 export function sleep(ms: number): Promise<void> {
