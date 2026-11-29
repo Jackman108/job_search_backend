@@ -28,6 +28,7 @@ export {
     enqueueSendFeedback,
     enqueueSyncResume,
     enqueueTgIngest,
+    enqueueTgSiteApply,
     listJobs,
     readJob,
     redactJobForDisk,

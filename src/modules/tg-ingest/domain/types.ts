@@ -6,6 +6,8 @@ export type TgInboxRow = {
     title: string | null;
     company: string | null;
     hhVacancyUrl: string | null;
+    primaryUrl: string | null;
+    targetSite: string | null;
     urls: string[];
     ingestedAt: string;
 };

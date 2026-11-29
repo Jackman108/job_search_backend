@@ -9,6 +9,8 @@ type DbRow = {
     title: string | null;
     company: string | null;
     hh_vacancy_url: string | null;
+    primary_url: string | null;
+    target_site: string | null;
     urls: string[] | null;
     ingested_at: Date | string;
 };
@@ -22,6 +24,8 @@ function mapRow(r: DbRow): TgInboxRow {
         title: r.title,
         company: r.company,
         hhVacancyUrl: r.hh_vacancy_url,
+        primaryUrl: r.primary_url || r.hh_vacancy_url,
+        targetSite: r.target_site || (r.hh_vacancy_url ? 'hh' : null),
         urls: Array.isArray(r.urls) ? r.urls : [],
         ingestedAt: r.ingested_at instanceof Date ? r.ingested_at.toISOString() : String(r.ingested_at),
     };
@@ -36,6 +40,8 @@ export async function listTgMessages(limit: number): Promise<TgInboxRow[]> {
                 m.title,
                 m.company,
                 m.hh_vacancy_url,
+                m.primary_url,
+                m.target_site,
                 m.urls,
                 m.ingested_at
          FROM tg_message m

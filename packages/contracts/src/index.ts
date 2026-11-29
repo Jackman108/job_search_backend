@@ -1,3 +1,5 @@
+export type { BoardSite } from './boardSite.js';
+export { BOARD_SITE_PRIORITY, isBoardSite } from './boardSite.js';
 export type {
     GetFeedbackParams,
     HhApplyEndReason,
@@ -5,6 +7,7 @@ export type {
     SendFeedbackParams,
     SyncResumeParams,
     TgIngestParams,
+    TgSiteApplyParams,
 } from './payload.js';
 export type {
     GetFeedbackJob,
@@ -15,6 +18,7 @@ export type {
     SendFeedbackJob,
     SyncResumeJob,
     TgIngestJob,
+    TgSiteApplyJob,
     VacancySource,
 } from './job.js';
 export type {

@@ -141,6 +141,20 @@ export async function processJob(id: string, deps: ProcessJobDeps): Promise<void
             } finally {
                 await pool.end();
             }
+        } else if (job.kind === 'tgSiteApply') {
+            const { runTgSiteApply } = await import('../run/tgSiteApply.js');
+            await runTgSiteApply(job.payload, broadcast);
+            if (readJob(id)?.status === 'cancelled') {
+                return;
+            }
+            const finished = readJob(id);
+            updateJob(id, {
+                status: 'done',
+                finishedAt: new Date().toISOString(),
+                lastEvent: finished?.lastEvent || `TG site apply ${job.payload.site} done`,
+                lastEventAt: new Date().toISOString(),
+            });
+            broadcast.broadcast(finished?.lastEvent || `TG site apply ${job.payload.site} done`);
         } else {
             const payload = await resolvePayloadCredentials(job.payload, deps.credentialsRepo);
             await syncResume(payload, {

@@ -7,6 +7,7 @@ export {
     enqueueSendFeedback,
     enqueueSyncResume,
     enqueueTgIngest,
+    enqueueTgSiteApply,
     isPathInsideJobsDir,
     isValidHhJobId,
     listJobs,

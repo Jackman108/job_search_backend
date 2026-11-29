@@ -8,6 +8,8 @@ describe('normalizeTgText', () => {
         assert.equal(n.company, 'Acme');
         assert.equal(n.title, 'Backend engineer');
         assert.equal(n.hhVacancyUrl, 'https://hh.ru/vacancy/12345678?from=share');
+        assert.equal(n.targetSite, 'hh');
+        assert.ok(n.primaryUrl?.includes('hh.ru/vacancy/12345678'));
         assert.ok(n.urls.length >= 1);
     });
 
@@ -15,7 +17,14 @@ describe('normalizeTgText', () => {
         const n = normalizeTgText('');
         assert.equal(n.title, null);
         assert.equal(n.hhVacancyUrl, null);
+        assert.equal(n.targetSite, null);
         assert.deepEqual(n.urls, []);
+    });
+
+    it('marks JS-role title as jsjob harness when no board URL', () => {
+        const n = normalizeTgText('Acme — Senior JavaScript Developer');
+        assert.equal(n.targetSite, 'jsjob');
+        assert.ok(n.primaryUrl);
     });
 });
 

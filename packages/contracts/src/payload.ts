@@ -1,5 +1,7 @@
 /** Shared HH job payloads (API enqueue ↔ worker). Password must be empty on disk (S2). */
 
+import type { BoardSite } from './boardSite.js';
+
 export interface GetFeedbackParams {
     userId: string;
     email: string;
@@ -26,6 +28,17 @@ export interface SyncResumeParams {
 /** Telegram channel poll once (no HH credentials). */
 export interface TgIngestParams {
     userId: string;
+}
+
+/** Non-HH (or routed) board apply from TG inbox — worker runs site adapter. */
+export interface TgSiteApplyParams {
+    userId: string;
+    site: BoardSite;
+    vacancyUrl: string;
+    title?: string;
+    message?: string;
+    /** When true, jsjob harness must succeed without external HTTP. */
+    testHarness?: boolean;
 }
 
 /** Why the apply loop finished (done-modal copy). */

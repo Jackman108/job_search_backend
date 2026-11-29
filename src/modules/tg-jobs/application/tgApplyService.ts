@@ -1,12 +1,12 @@
 import { executeQuery } from '../../../utils/queryHelpers.js';
-import { getVacancySubmitByUserId } from '../../search-profile/index.js';
-import { enqueueApply, resolveHhApplyCredentials } from '../../hh-jobs/index.js';
-import { upsertVacancyAuthCredentials } from '../../search-profile/index.js';
-import { isHhVacancyUrl, normalizeHhVacancyUrl } from '../domain/hhVacancyUrl.js';
+import { pickBoardFromUrls } from '../domain/boardUrl.js';
+import { getSiteAdapter, resolveEnabledAdapter } from './adapters/registry.js';
+import type { SiteApplyResult } from '../domain/siteApplyAdapter.js';
 
 export type TgApplyBody = {
     tgMessageId?: string | number;
     hhVacancyUrl?: string;
+    vacancyUrl?: string;
     email?: string;
     password?: string;
     position?: string;
@@ -17,70 +17,90 @@ export type TgApplyBody = {
 type MsgRow = {
     id: string;
     hh_vacancy_url: string | null;
+    primary_url: string | null;
+    target_site: string | null;
     title: string | null;
+    urls: string[] | null;
 };
 
-async function resolveUrlFromMessage(tgMessageId: string | number): Promise<MsgRow | null> {
+async function resolveMessage(tgMessageId: string | number): Promise<MsgRow | null> {
     const rows = await executeQuery<MsgRow>(
-        `SELECT id::text AS id, hh_vacancy_url, title FROM tg_message WHERE id = $1 LIMIT 1`,
+        `SELECT id::text AS id,
+                hh_vacancy_url,
+                primary_url,
+                target_site,
+                title,
+                urls
+         FROM tg_message WHERE id = $1 LIMIT 1`,
         [tgMessageId],
     );
     return rows[0] || null;
 }
 
 /**
- * Queue HH apply for a TG inbox row (or raw HH vacancy URL).
- * Uses saved vacancy_auth / vacancy_submit when body omits credentials/copy.
+ * TG P2: detect board from URL / message → site adapter apply.
+ * HH stays default path; SuperJob / Avito / JS Job via tgSiteApply job.
  */
-export async function enqueueTgHhApply(
-    userId: string,
-    body: TgApplyBody,
-): Promise<{ ok: true; jobId: string } | { ok: false; status: 400; message: string }> {
-    let url = typeof body.hhVacancyUrl === 'string' ? body.hhVacancyUrl.trim() : '';
+export async function enqueueTgApply(userId: string, body: TgApplyBody): Promise<SiteApplyResult> {
+    let url =
+        (typeof body.vacancyUrl === 'string' && body.vacancyUrl.trim()) ||
+        (typeof body.hhVacancyUrl === 'string' && body.hhVacancyUrl.trim()) ||
+        '';
     let titleHint: string | null = null;
+    let siteHint: string | null = null;
 
     if (!url && body.tgMessageId != null && String(body.tgMessageId).trim()) {
-        const row = await resolveUrlFromMessage(body.tgMessageId);
+        const row = await resolveMessage(body.tgMessageId);
         if (!row) {
             return { ok: false, status: 400, message: 'TG message not found.' };
         }
-        url = row.hh_vacancy_url || '';
         titleHint = row.title;
+        siteHint = row.target_site;
+        url = row.primary_url || row.hh_vacancy_url || '';
+        if (!url && Array.isArray(row.urls)) {
+            const hit = pickBoardFromUrls(row.urls);
+            if (hit) {
+                url = hit.vacancyUrl;
+                siteHint = hit.site;
+            }
+        }
+        if (!url && siteHint === 'jsjob') {
+            url = 'https://jsjob.test/vacancy/synthetic';
+        }
     }
 
-    if (!isHhVacancyUrl(url)) {
-        return { ok: false, status: 400, message: 'Required: hh.ru/vacancy/… URL (or tgMessageId with HH link).' };
-    }
-    const vacancyUrl = normalizeHhVacancyUrl(url);
-
-    const creds = await resolveHhApplyCredentials(userId, body.email, body.password);
-    if (!creds) {
+    if (!url) {
         return {
             ok: false,
             status: 400,
-            message: 'HH credentials missing — save on «Отправка заявок» or pass email/password.',
+            message: 'Required: vacancy URL (hh / superjob / avito / jsjob) or tgMessageId with board link.',
         };
     }
 
-    const submits = await getVacancySubmitByUserId(userId);
-    const submit = submits[0];
-    const position =
-        (typeof body.position === 'string' && body.position.trim()) || submit?.position || titleHint || 'Специалист';
-    const message = (typeof body.message === 'string' && body.message.trim()) || submit?.message || 'Здравствуйте!';
+    let adapter = resolveEnabledAdapter(url);
+    if (!adapter && siteHint === 'jsjob') {
+        adapter = getSiteAdapter('jsjob') || null;
+    }
+    if (!adapter) {
+        return {
+            ok: false,
+            status: 400,
+            code: 'BOARD_UNSUPPORTED',
+            message: 'Unsupported or disabled board URL. Enable via TG_APPLY_BOARDS (hh,superjob,avito,jsjob).',
+        };
+    }
 
-    await upsertVacancyAuthCredentials(userId, creds.email, creds.password);
-
-    const { jobId } = enqueueApply(
-        {
-            userId,
-            email: creds.email,
-            password: '',
-            position,
-            message,
-            vacancyUrl,
-            applyCap: typeof body.applyCap === 'number' && body.applyCap > 0 ? Math.floor(body.applyCap) : 1,
-        },
-        { source: 'telegram' },
-    );
-    return { ok: true, jobId };
+    return adapter.apply({
+        userId,
+        vacancyUrl: url,
+        title: titleHint,
+        email: body.email,
+        password: body.password,
+        position: body.position,
+        message: body.message,
+        applyCap: body.applyCap,
+    });
 }
+
+/** @deprecated alias — P1 name */
+export const enqueueTgHhApply = enqueueTgApply;

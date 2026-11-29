@@ -4,9 +4,10 @@ import type {
     SendFeedbackParams,
     SyncResumeParams,
     TgIngestParams,
+    TgSiteApplyParams,
 } from './payload.js';
 
-export type HhJobKind = 'sendFeedback' | 'getFeedback' | 'syncResume' | 'tgIngest';
+export type HhJobKind = 'sendFeedback' | 'getFeedback' | 'syncResume' | 'tgIngest' | 'tgSiteApply';
 
 export type HhJobStatus = 'queued' | 'running' | 'done' | 'error' | 'cancelled';
 
@@ -55,4 +56,9 @@ export interface TgIngestJob extends HhJobBase {
     payload: TgIngestParams;
 }
 
-export type HhJob = SendFeedbackJob | GetFeedbackJob | SyncResumeJob | TgIngestJob;
+export interface TgSiteApplyJob extends HhJobBase {
+    kind: 'tgSiteApply';
+    payload: TgSiteApplyParams;
+}
+
+export type HhJob = SendFeedbackJob | GetFeedbackJob | SyncResumeJob | TgIngestJob | TgSiteApplyJob;
