@@ -20,12 +20,7 @@ export type ApplyJob = HhJob & {
 };
 
 /** Canonical feedback status strings used in UI / DB after mapping. */
-export type ApplyFeedbackStatus =
-    | 'Отклик отправлен'
-    | 'Резюме просмотрено'
-    | 'Приглашение'
-    | 'Отказ'
-    | 'Неизвестно';
+export type ApplyFeedbackStatus = 'Отклик отправлен' | 'Резюме просмотрено' | 'Приглашение' | 'Отказ' | 'Неизвестно';
 
 /**
  * Port: map provider-raw status text → ApplyFeedbackStatus (or legacy Russian labels).
