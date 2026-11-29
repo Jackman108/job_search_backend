@@ -2422,6 +2422,48 @@
         }
       }
     },
+    "/sj/feedback": {
+      "get": {
+        "summary": "SuperJob feedback for the current user",
+        "tags": [
+          "SuperJob"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List (may be empty)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/sj/vacancies": {
+      "get": {
+        "summary": "SuperJob vacancies for the current user",
+        "tags": [
+          "SuperJob"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List (may be empty)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
     "/subscription": {
       "get": {
         "summary": "Получить список подписок",
