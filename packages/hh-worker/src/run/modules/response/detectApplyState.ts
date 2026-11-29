@@ -19,6 +19,7 @@ const detectApplyOutcomeInPage = require('./detectApplyOutcome.browser.js') as (
     selectors: typeof SELECTORS,
     successReSource: string,
 ) => ApplyDetectResult;
+const isSubmitDisabledInPage = require('./isSubmitDisabled.browser.js') as (selectors: typeof SELECTORS) => boolean;
 
 /** Primary success signal used by live Magritte applies. */
 export function isApplySuccessText(bodyText: string): boolean {
@@ -35,19 +36,7 @@ export async function detectEarlyPreflight(page: Page): Promise<ApplyPreflightRe
 }
 
 export async function isSubmitDisabled(page: Page): Promise<boolean> {
-    return page.evaluate((selectors) => {
-        const submitSel = [
-            selectors.RESPONSE_LINK_NO_QUESTIONS,
-            ...selectors.RESPONSE_SUBMIT.split(',').map((s: string) => s.trim()),
-        ].join(', ');
-        const submit = document.querySelector(submitSel) as HTMLButtonElement | HTMLAnchorElement | null;
-        if (!submit) return false;
-        return (
-            submit.hasAttribute('disabled') ||
-            submit.getAttribute('aria-disabled') === 'true' ||
-            submit.classList.contains('disabled')
-        );
-    }, SELECTORS);
+    return page.evaluate(isSubmitDisabledInPage, SELECTORS);
 }
 
 export async function detectApplyOutcome(page: Page): Promise<ApplyDetectResult> {
