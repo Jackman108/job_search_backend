@@ -64,11 +64,11 @@ export async function submitApplyResponse(page: Page): Promise<boolean> {
         .catch(() => false);
     if (viaDialog) return true;
 
-    // Closed-shadow Magritte CTA — pierce with Puppeteer text selector.
-    const pierced = await page.$('::-p-text(Откликнуться)').catch(() => null);
-    if (pierced) {
-        await pierced.click().catch(() => undefined);
+    // Closed-shadow Magritte CTA — pierce with Puppeteer text selector / locator.
+    try {
+        await page.locator('::-p-text(Откликнуться)').setTimeout(5_000).click({ delay: 20 });
         return true;
+    } catch {
+        return false;
     }
-    return false;
 }

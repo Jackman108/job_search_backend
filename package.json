@@ -10,8 +10,8 @@
     "scripts": {
         "build": "tsc",
         "start": "node -r tsconfig-paths/register dist/src/server.js",
-        "dev": "nodemon",
-        "dev:tsx": "tsx watch --clear-screen=false --include ./src --include ./packages/hh-worker/src --include ./packages/hh-worker/bin --exclude .hh-jobs --exclude \"**/*.test.ts\" src/server.ts",
+        "dev": "tsx watch --clear-screen=false --include ./src --include ./packages/hh-worker/src/job --include ./packages/hh-worker/src/lib --include ./packages/hh-worker/src/config --include ./packages/hh-worker/bin --exclude .hh-jobs --exclude \"./packages/hh-worker/src/run\" --exclude \"**/*.test.ts\" --exclude \"**/*.png\" src/server.ts",
+        "dev:nodemon": "nodemon",
         "worker": "node packages/hh-worker/bin/run.mjs",
         "lint": "eslint \"src/**/*.ts\" \"packages/hh-worker/src/**/*.ts\" \"packages/contracts/src/**/*.ts\" \"packages/tg-ingest/src/**/*.ts\" --max-warnings 50 --cache --cache-location .cache/eslint/",
         "lint:fix": "eslint \"src/**/*.ts\" \"packages/hh-worker/src/**/*.ts\" \"packages/contracts/src/**/*.ts\" \"packages/tg-ingest/src/**/*.ts\" --fix",
