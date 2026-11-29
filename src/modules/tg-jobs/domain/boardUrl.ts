@@ -40,8 +40,9 @@ export function pickBoardFromUrls(urls: string[]): BoardHit | null {
     return null;
 }
 
+/** TG inbox apply allowlist. Default: HH only — other boards use /sj, /avito, /jsjob contours. */
 export function parseEnabledBoards(raw: string | undefined): Set<BoardSite> {
-    const fallback: BoardSite[] = ['hh', 'superjob', 'avito', 'jsjob'];
+    const fallback: BoardSite[] = ['hh'];
     const parts = (raw || fallback.join(','))
         .split(',')
         .map((s) => s.trim().toLowerCase())

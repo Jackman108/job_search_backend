@@ -1,5 +1,6 @@
 export type { BoardSite } from './boardSite.js';
 export { BOARD_SITE_PRIORITY, isBoardSite } from './boardSite.js';
+export type { BoardContourSite, BoardFeedbackRow, BoardVacancyRow } from './boardVacancy.js';
 export type {
     GetFeedbackParams,
     HhApplyEndReason,
