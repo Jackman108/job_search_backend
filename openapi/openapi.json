@@ -924,6 +924,42 @@
         }
       }
     },
+    "/account/export": {
+      "get": {
+        "summary": "Export account data (JSON)",
+        "tags": [
+          "Account"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Subject-access JSON export"
+          }
+        }
+      }
+    },
+    "/account": {
+      "delete": {
+        "summary": "Delete account and related data",
+        "tags": [
+          "Account"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Account erased"
+          }
+        }
+      }
+    },
     "/avito/serp": {
       "post": {
         "summary": "Queue Avito vacancy search into avito_vacancies",
