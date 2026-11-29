@@ -1,10 +1,11 @@
 /**
  * Crypto / NOWPayments webhook signature validation.
  */
-import { nowPaymentsConfig, USE_MOCK_PROVIDER } from '@config';
+import { nowPaymentsConfig, PAYMENT_MOCK } from '@config';
 import { logger } from '../../../../utils/index.js';
 import crypto from 'crypto';
 import { HashAlgorithm } from './hashAlgorithm.js';
+import { signaturesMatch } from '../../domain/webhookGate.js';
 
 /**
  * Проверяет подпись вебхука от криптопровайдера
@@ -14,8 +15,8 @@ export const validateCryptoSignature = (
     signature: string,
     options: { algorithm?: HashAlgorithm; logLevel?: string } = {},
 ): boolean => {
-    if (USE_MOCK_PROVIDER) {
-        logger.info('Skipping crypto signature validation in development mode');
+    if (PAYMENT_MOCK) {
+        logger.info('Skipping crypto signature validation (PAYMENT_MOCK)');
         return true;
     }
 
@@ -30,10 +31,9 @@ export const validateCryptoSignature = (
         const algorithm = options.algorithm || HashAlgorithm.SHA512;
         const hmac = crypto.createHmac(algorithm, ipnSecret);
         const calculatedSignature = hmac.update(dataStr).digest('hex');
-        const isValid = calculatedSignature === signature;
+        const isValid = signaturesMatch(calculatedSignature, signature);
 
-        const logFn = options.logLevel === 'debug' ? logger.info : logger.info;
-        logFn('Crypto signature validation', {
+        logger.info('Crypto signature validation', {
             isValid,
             algorithm,
             dataHash: crypto.createHash('md5').update(dataStr).digest('hex'),
@@ -51,6 +51,11 @@ export const validateCryptoSignature = (
  * Проверяет подпись вебхука от NOWPayments
  */
 export const validateNowPaymentsSignature = (data: any, signature: string): boolean => {
+    if (PAYMENT_MOCK) {
+        logger.info('Skipping NOWPayments signature validation (PAYMENT_MOCK)');
+        return true;
+    }
+
     const ipnSecret = nowPaymentsConfig.ipnSecret;
 
     if (!ipnSecret) {
@@ -71,7 +76,7 @@ export const validateNowPaymentsSignature = (data: any, signature: string): bool
         hmac.update(jsonData);
         const calculatedSignature = hmac.digest('hex');
 
-        return calculatedSignature === signature;
+        return signaturesMatch(calculatedSignature, signature);
     } catch (error) {
         logger.error('Error validating NOWPayments webhook signature', { error });
         return false;

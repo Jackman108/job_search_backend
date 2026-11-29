@@ -1,4 +1,4 @@
-import { USE_MOCK_PROVIDER } from '@config';
+import { PAYMENT_MOCK } from '@config';
 import { updatePaymentStatus, validateWebpaySignature } from '@integrations';
 import { PaymentStatus } from '../../../../interface/index.js';
 import { getWebpayPaymentByOrderNum, updateWebpayPaymentByOrderNum } from '../../index.js';
@@ -57,7 +57,7 @@ export const handleWebpayCancel = async (orderNum: string): Promise<string> => {
  * WebPay notify: verify signature → claim event → side effects (S6).
  */
 export const handleWebpayNotify = async (payload: any, signature: string): Promise<boolean> => {
-    const signatureOk = USE_MOCK_PROVIDER || validateWebpaySignature(payload, signature);
+    const signatureOk = PAYMENT_MOCK || validateWebpaySignature(payload, signature);
     const eventKey = resolveWebpayEventKey((payload || {}) as Record<string, unknown>);
     let claim: 'claimed' | 'duplicate' | null = null;
     if (signatureOk && eventKey) {
@@ -87,8 +87,7 @@ export const handleWebpayNotify = async (payload: any, signature: string): Promi
             return false;
         }
 
-        const paymentStatus =
-            USE_MOCK_PROVIDER || wsb_status === 'paid' ? PaymentStatus.Completed : PaymentStatus.Failed;
+        const paymentStatus = PAYMENT_MOCK || wsb_status === 'paid' ? PaymentStatus.Completed : PaymentStatus.Failed;
 
         await updateWebpayPaymentByOrderNum(wsb_order_num, {
             payment_status: paymentStatus,
