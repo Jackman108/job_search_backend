@@ -155,6 +155,40 @@ export async function processJob(id: string, deps: ProcessJobDeps): Promise<void
                 lastEventAt: new Date().toISOString(),
             });
             broadcast.broadcast(finished?.lastEvent || `TG site apply ${job.payload.site} done`);
+        } else if (job.kind === 'sjSerp') {
+            if (!deps.sjVacancyRepo) {
+                throw new Error('sjVacancyRepo missing — wire createProcessJobDeps for sjSerp');
+            }
+            const { runSjSerp } = await import('../run/sj/runSjSerp.js');
+            const result = await runSjSerp(job.payload, {
+                broadcast,
+                sjVacancyRepo: deps.sjVacancyRepo,
+            });
+            if (readJob(id)?.status === 'cancelled') {
+                return;
+            }
+            const msg = `SuperJob SERP upserted=${result.upserted}`;
+            updateJob(id, {
+                status: 'done',
+                finishedAt: new Date().toISOString(),
+                lastEvent: msg,
+                lastEventAt: new Date().toISOString(),
+            });
+            broadcast.broadcast(msg);
+        } else if (job.kind === 'sjApply') {
+            const { runSjApply } = await import('../run/sj/runSjApply.js');
+            await runSjApply(job.payload, broadcast);
+            if (readJob(id)?.status === 'cancelled') {
+                return;
+            }
+            const finished = readJob(id);
+            updateJob(id, {
+                status: 'done',
+                finishedAt: new Date().toISOString(),
+                lastEvent: finished?.lastEvent || 'SuperJob apply done',
+                lastEventAt: new Date().toISOString(),
+            });
+            broadcast.broadcast(finished?.lastEvent || 'SuperJob apply done');
         } else {
             const payload = await resolvePayloadCredentials(job.payload, deps.credentialsRepo);
             await syncResume(payload, {

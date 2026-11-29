@@ -3,6 +3,7 @@ import type { CredentialsRepo } from './credentialsRepo.types.js';
 import type { JobCounters } from './counters.types.js';
 import type { FeedbackRepo } from './feedbackRepo.types.js';
 import type { ResumeRepo } from './resumeRepo.types.js';
+import type { SjVacancyRepo } from './sjVacancyRepo.types.js';
 import type { VacancyRepo } from './vacancyRepo.types.js';
 
 /** Injected ports for `processJob` — no API `@services` / `@server` imports. */
@@ -14,6 +15,8 @@ export interface ProcessJobDeps {
     resumeRepo: ResumeRepo;
     /** Required when job payload.password is empty (default after S2 redact-on-write). */
     credentialsRepo: CredentialsRepo;
+    /** SuperJob contour — required for sjSerp. */
+    sjVacancyRepo?: SjVacancyRepo;
 }
 
 /** Narrower slice for Puppeteer scenarios (repos + broadcast; no API imports). */

@@ -2443,6 +2443,48 @@
         }
       }
     },
+    "/sj/serp": {
+      "post": {
+        "summary": "Queue SuperJob vacancy search into sj_vacancies",
+        "tags": [
+          "SuperJob"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Queued"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/sj/apply": {
+      "post": {
+        "summary": "Queue SuperJob API apply for one vacancy URL",
+        "tags": [
+          "SuperJob"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Queued"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
     "/sj/vacancies": {
       "get": {
         "summary": "SuperJob vacancies for the current user",

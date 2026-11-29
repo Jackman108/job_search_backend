@@ -7,6 +7,10 @@ import type {
     HhJob,
     SendFeedbackJob,
     SendFeedbackParams,
+    SjApplyJob,
+    SjApplyParams,
+    SjSerpJob,
+    SjSerpParams,
     SyncResumeJob,
     SyncResumeParams,
     TgIngestJob,
@@ -89,7 +93,14 @@ function parseJobJson(raw: string): HhJob {
 
 /** Strip HH password from job payload before disk write (S2). Worker loads via credentialsRepo. */
 export function redactJobForDisk(job: HhJob): HhJob {
-    if (job.kind === 'tgIngest' || job.kind === 'tgSiteApply' || !job.payload || typeof job.payload !== 'object') {
+    if (
+        job.kind === 'tgIngest' ||
+        job.kind === 'tgSiteApply' ||
+        job.kind === 'sjSerp' ||
+        job.kind === 'sjApply' ||
+        !job.payload ||
+        typeof job.payload !== 'object'
+    ) {
         return job;
     }
     const payload = { ...job.payload, password: '' };
@@ -224,6 +235,32 @@ export function enqueueTgSiteApply(payload: TgSiteApplyParams): TgSiteApplyJob {
         userId: payload.userId,
         payload,
         source: 'telegram',
+    };
+    writeJob(job);
+    return job;
+}
+
+export function enqueueSjSerp(payload: SjSerpParams): SjSerpJob {
+    const job: SjSerpJob = {
+        id: randomUUID(),
+        kind: 'sjSerp',
+        status: 'queued',
+        createdAt: new Date().toISOString(),
+        userId: payload.userId,
+        payload,
+    };
+    writeJob(job);
+    return job;
+}
+
+export function enqueueSjApply(payload: SjApplyParams): SjApplyJob {
+    const job: SjApplyJob = {
+        id: randomUUID(),
+        kind: 'sjApply',
+        status: 'queued',
+        createdAt: new Date().toISOString(),
+        userId: payload.userId,
+        payload,
     };
     writeJob(job);
     return job;

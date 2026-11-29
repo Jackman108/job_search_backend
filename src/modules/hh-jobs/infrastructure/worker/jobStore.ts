@@ -8,6 +8,8 @@ export {
     enqueueSyncResume,
     enqueueTgIngest,
     enqueueTgSiteApply,
+    enqueueSjSerp,
+    enqueueSjApply,
     isPathInsideJobsDir,
     isValidHhJobId,
     listJobs,
