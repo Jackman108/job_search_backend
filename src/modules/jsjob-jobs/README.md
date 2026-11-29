@@ -2,6 +2,15 @@
 
 JS Job contour queue (`jsjobSerp` / `jsjobApply` / feedback refresh).
 
+## Public API
+
+- `register(app)` — mount routes
+- `enqueueJsJobSerp` / `enqueueJsJobApply` / feedback refresh enqueue (via controllers)
+
+## Tables
+
+None for jobs (`.hh-jobs` files). Vacancies/feedback: `jsjob_vacancies` / `jsjob_feedbacks`.
+
 ## Live default (OPEN-WORK #31)
 
 - SERP: public TG `t.me/s/jsjobru` (env `JSJOB_CHANNEL`) → `jsjob_vacancies`
@@ -24,3 +33,8 @@ JS Job contour queue (`jsjobSerp` / `jsjobApply` / feedback refresh).
 | POST | `/jsjob/serp` |
 | POST | `/jsjob/apply` |
 | POST | `/jsjob/feedback/refresh` |
+
+## Security
+
+- JWT required; jobs scoped by `userId`.
+- No passwords on job files; channel scrape needs no token.
