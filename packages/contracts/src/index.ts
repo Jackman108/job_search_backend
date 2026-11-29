@@ -25,3 +25,4 @@ export type {
     StopScriptResponse,
     SyncResumeBody,
 } from './http.js';
+export type { ApplyFeedbackStatus, ApplyJob, ApplyJobKind, StatusMapper, VacancySource } from './applyAspect.js';
