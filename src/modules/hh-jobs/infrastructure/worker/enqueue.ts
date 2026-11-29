@@ -5,10 +5,7 @@ import { enqueueGetFeedback, enqueueSendFeedback, enqueueSyncResume } from './jo
 import { spawnWorker } from './spawnWorker.js';
 
 /** Queue HH Puppeteer work in a detached process so the API process stays up if Chrome dies. */
-export function queueSendFeedback(
-    payload: SendFeedbackParams,
-    opts?: { source?: VacancySource },
-): { jobId: string } {
+export function queueSendFeedback(payload: SendFeedbackParams, opts?: { source?: VacancySource }): { jobId: string } {
     const job = enqueueSendFeedback(payload, opts);
     logger.info('HH job queued (sendFeedback /start)', {
         jobId: job.id,

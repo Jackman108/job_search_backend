@@ -21,10 +21,7 @@ function supersedeSameKind(userId: string, kind: 'sendFeedback' | 'getFeedback' 
     cancelJobsForUser(userId, { kinds: [kind] });
 }
 
-export function enqueueApply(
-    payload: SendFeedbackParams,
-    opts?: { source?: VacancySource },
-): { jobId: string } {
+export function enqueueApply(payload: SendFeedbackParams, opts?: { source?: VacancySource }): { jobId: string } {
     supersedeSameKind(payload.userId, 'sendFeedback');
     return queueSendFeedback(payload, opts);
 }

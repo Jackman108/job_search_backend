@@ -65,12 +65,8 @@ export async function enqueueTgHhApply(
     const submits = await getVacancySubmitByUserId(userId);
     const submit = submits[0];
     const position =
-        (typeof body.position === 'string' && body.position.trim()) ||
-        submit?.position ||
-        titleHint ||
-        'Специалист';
-    const message =
-        (typeof body.message === 'string' && body.message.trim()) || submit?.message || 'Здравствуйте!';
+        (typeof body.position === 'string' && body.position.trim()) || submit?.position || titleHint || 'Специалист';
+    const message = (typeof body.message === 'string' && body.message.trim()) || submit?.message || 'Здравствуйте!';
 
     await upsertVacancyAuthCredentials(userId, creds.email, creds.password);
 
@@ -82,8 +78,7 @@ export async function enqueueTgHhApply(
             position,
             message,
             vacancyUrl,
-            applyCap:
-                typeof body.applyCap === 'number' && body.applyCap > 0 ? Math.floor(body.applyCap) : 1,
+            applyCap: typeof body.applyCap === 'number' && body.applyCap > 0 ? Math.floor(body.applyCap) : 1,
         },
         { source: 'telegram' },
     );

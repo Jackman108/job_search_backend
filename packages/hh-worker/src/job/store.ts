@@ -159,10 +159,7 @@ export function claimQueuedJob(id: string): HhJob | null {
     } as Partial<HhJob>);
 }
 
-export function enqueueSendFeedback(
-    payload: SendFeedbackParams,
-    opts?: { source?: VacancySource },
-): SendFeedbackJob {
+export function enqueueSendFeedback(payload: SendFeedbackParams, opts?: { source?: VacancySource }): SendFeedbackJob {
     const job: SendFeedbackJob = {
         id: randomUUID(),
         kind: 'sendFeedback',
@@ -215,7 +212,6 @@ export function enqueueTgIngest(payload: TgIngestParams): TgIngestJob {
     writeJob(job);
     return job;
 }
-
 
 /** All jobs currently on disk (queued/running/terminal). */
 export function listJobs(): HhJob[] {

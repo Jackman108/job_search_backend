@@ -13,16 +13,16 @@ None for jobs (`.hh-jobs` files). Messages: `tg_source` / `tg_message` via inges
 
 ## Env
 
-| Var | Role |
-|-----|------|
+| Var            | Role                                     |
+| -------------- | ---------------------------------------- |
 | `TG_BOT_TOKEN` | required when the worker runs `tgIngest` |
 
 ## Routes
 
-| Method | Path | Auth |
-|--------|------|------|
-| POST | `/tg/start-ingest` | yes → **202** `{ jobId }` |
-| POST | `/tg/apply` | yes → **202** `{ jobId }` HH deep-link (`source=telegram`) |
+| Method | Path               | Auth                                                       |
+| ------ | ------------------ | ---------------------------------------------------------- |
+| POST   | `/tg/start-ingest` | yes → **202** `{ jobId }`                                  |
+| POST   | `/tg/apply`        | yes → **202** `{ jobId }` HH deep-link (`source=telegram`) |
 
 Poll status: existing `GET /jobs/:jobId` (incl. captcha).
 
