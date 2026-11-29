@@ -924,6 +924,48 @@
         }
       }
     },
+    "/avito/serp": {
+      "post": {
+        "summary": "Queue Avito vacancy search into avito_vacancies",
+        "tags": [
+          "Avito"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Queued"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/avito/apply": {
+      "post": {
+        "summary": "Queue Avito apply for one vacancy URL",
+        "tags": [
+          "Avito"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Queued"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
     "/feedback": {
       "get": {
         "summary": "Получить список отзывов",
@@ -1305,6 +1347,48 @@
           },
           "404": {
             "description": "Image not ready"
+          }
+        }
+      }
+    },
+    "/jsjob/serp": {
+      "post": {
+        "summary": "Queue JS Job harness search into jsjob_vacancies",
+        "tags": [
+          "JsJob"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Queued"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/jsjob/apply": {
+      "post": {
+        "summary": "Queue JS Job harness apply for one vacancy URL",
+        "tags": [
+          "JsJob"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Queued"
+          },
+          "401": {
+            "description": "Unauthorized"
           }
         }
       }

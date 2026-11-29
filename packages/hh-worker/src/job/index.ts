@@ -4,6 +4,7 @@ export type { JobCounters } from './counters.types.js';
 export type { FeedbackRepo, FeedbackSaveRecord } from './feedbackRepo.types.js';
 export type { ProcessJobDeps, ScenarioDeps } from './processJob.deps.js';
 export type { VacancyRepo, VacancySaveRecord } from './vacancyRepo.types.js';
+export type { BoardVacancyRepo, BoardVacancySaveRecord } from './boardVacancyRepo.types.js';
 export type { SjVacancyRepo, SjVacancySaveRecord } from './sjVacancyRepo.types.js';
 export type { ResumeRepo } from './resumeRepo.types.js';
 export type {
@@ -32,6 +33,10 @@ export {
     enqueueTgSiteApply,
     enqueueSjSerp,
     enqueueSjApply,
+    enqueueAvitoSerp,
+    enqueueAvitoApply,
+    enqueueJsJobSerp,
+    enqueueJsJobApply,
     listJobs,
     readJob,
     redactJobForDisk,

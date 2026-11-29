@@ -15,7 +15,7 @@ const ENFORCE = process.argv.includes('--enforce') || process.env.CHECK_MODULES_
 const ENFORCE_MODULES = new Set(
     (
         process.env.CHECK_MODULES_ENFORCE_LIST ||
-        'notifications,search-profile,hh-jobs,vacancies,feedback,resume,profile,subscriptions,payments,system,sj-vacancies,sj-feedback,sj-jobs'
+        'notifications,search-profile,hh-jobs,vacancies,feedback,resume,profile,subscriptions,payments,system,sj-vacancies,sj-feedback,sj-jobs,avito-vacancies,avito-feedback,avito-jobs,jsjob-vacancies,jsjob-feedback,jsjob-jobs'
     )
         .split(',')
         .map((s) => s.trim())
