@@ -18,7 +18,7 @@ Poll status: `GET /jobs/:jobId`. Stop: `POST /stop` cancels queued + tree-kills 
 | `src/index.ts`                | **Public API** — scenarios + job store + `processJob`               |
 | `src/job/`                    | File-backed `.hh-jobs` store, job types, claim/`processJob` + ports |
 | `src/run/`                    | Puppeteer scenarios (internal; `@run` only inside this tree)        |
-| API `src/worker/`             | Enqueue/spawn/cancel + thin `createProcessJobDeps` composition      |
+| API `modules/hh-jobs/infrastructure/worker/` | Enqueue/spawn/cancel + thin `createProcessJobDeps` composition |
 
 ## Ports (dependency inversion)
 

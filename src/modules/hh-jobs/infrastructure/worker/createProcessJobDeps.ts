@@ -1,9 +1,9 @@
 import type { ProcessJobDeps } from '@market-hunter/hh-worker/job';
-import { getChatFeedback, saveChatFeedback } from '../modules/feedback/index.js';
-import { incrementSpinCount, updateSuccessfulResponsesCount } from '../modules/profile/index.js';
-import { upsertResumeFromHh } from '../modules/resume/index.js';
-import { getVacancyAuthByUserId } from '../modules/search-profile/index.js';
-import { getVacanciesUser, saveVacancy } from '../modules/vacancies/index.js';
+import { getChatFeedback, saveChatFeedback } from '../../../feedback/index.js';
+import { incrementSpinCount, updateSuccessfulResponsesCount } from '../../../profile/index.js';
+import { upsertResumeFromHh } from '../../../resume/index.js';
+import { getVacancyAuthByUserId } from '../../../search-profile/index.js';
+import { getVacanciesUser, saveVacancy } from '../../../vacancies/index.js';
 import { noopJobBroadcast } from './noopJobBroadcast.js';
 
 /**

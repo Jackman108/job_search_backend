@@ -7,9 +7,9 @@ import type {
     SendFeedbackParams,
     SyncResumeParams,
 } from '@market-hunter/contracts';
-import { cancelJobsForUser } from '../../../worker/cancelJobs.js';
-import { queueGetFeedback, queueSendFeedback, queueSyncResume } from '../../../worker/enqueue.js';
-import { listJobs, readJob, updateJob, writeCaptchaAnswer } from '../../../worker/jobStore.js';
+import { cancelJobsForUser } from '../infrastructure/worker/cancelJobs.js';
+import { queueGetFeedback, queueSendFeedback, queueSyncResume } from '../infrastructure/worker/enqueue.js';
+import { listJobs, readJob, updateJob, writeCaptchaAnswer } from '../infrastructure/worker/jobStore.js';
 import { hhJobsConfig } from '../module.config.js';
 import { toPublicJobListItem, toPublicJobStatus } from '../domain/publicJob.js';
 

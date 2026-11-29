@@ -2,7 +2,7 @@ import { spawn, type ChildProcessByStdio } from 'child_process';
 import type { Readable } from 'stream';
 import fs from 'fs';
 import path from 'path';
-import { logger } from '../utils/logger.js';
+import { logger } from '../../../../utils/logger.js';
 import { killProcessTree } from './killProcessTree.js';
 
 /** jobId → detached worker PID (API process only). */

@@ -9,7 +9,15 @@ export type ProcessJobDepsFactory = () => ProcessJobDeps;
 function defaultFactoryPath(): string {
     const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
     const backendRoot = path.resolve(packageRoot, '../..');
-    return path.join(backendRoot, 'src', 'worker', 'createProcessJobDeps.ts');
+    return path.join(
+        backendRoot,
+        'src',
+        'modules',
+        'hh-jobs',
+        'infrastructure',
+        'worker',
+        'createProcessJobDeps.ts',
+    );
 }
 
 /**

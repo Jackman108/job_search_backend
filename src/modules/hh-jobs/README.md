@@ -11,6 +11,10 @@ Enqueue / poll / cancel detached HH Puppeteer jobs (apply, feedback refresh, res
 - pacing helpers: `delayBeforeApply`, `delayBetweenPages`, `HH_RATE_LIMIT`
 - types via `@market-hunter/contracts`
 
+## Infrastructure
+
+- `infrastructure/worker/` — enqueue/spawn/cancel, file job store re-exports, `createProcessJobDeps` composition root for `packages/hh-worker`.
+
 ## Tables
 
 None (jobs are files under `.hh-jobs/`).
