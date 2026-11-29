@@ -38,8 +38,8 @@ async function resolveMessage(tgMessageId: string | number): Promise<MsgRow | nu
 }
 
 /**
- * TG P2: detect board from URL / message → site adapter apply.
- * HH stays default path; SuperJob / Avito / JS Job via tgSiteApply job.
+ * TG apply from inbox. SoT: HH deep-link (and contacts elsewhere).
+ * SuperJob/Avito/JS Job apply via their own contours — not TG (deprecated here).
  */
 export async function enqueueTgApply(userId: string, body: TgApplyBody): Promise<SiteApplyResult> {
     let url =
@@ -73,7 +73,17 @@ export async function enqueueTgApply(userId: string, body: TgApplyBody): Promise
         return {
             ok: false,
             status: 400,
-            message: 'Required: vacancy URL (hh / superjob / avito / jsjob) or tgMessageId with board link.',
+            message: 'Required: HH vacancy URL or tgMessageId with hh.ru link.',
+        };
+    }
+
+    const hit = pickBoardFromUrls([url]) || (siteHint === 'jsjob' ? { site: 'jsjob' as const, vacancyUrl: url } : null);
+    if (hit && hit.site !== 'hh') {
+        return {
+            ok: false,
+            status: 400,
+            code: 'BOARD_USE_SITE_CONTOUR',
+            message: `Apply for ${hit.site} lives on that board’s page (/sj, /avito, /jsjob) — not Telegram. TG apply is HH-only.`,
         };
     }
 
@@ -86,7 +96,7 @@ export async function enqueueTgApply(userId: string, body: TgApplyBody): Promise
             ok: false,
             status: 400,
             code: 'BOARD_UNSUPPORTED',
-            message: 'Unsupported or disabled board URL. Enable via TG_APPLY_BOARDS (hh,superjob,avito,jsjob).',
+            message: 'Unsupported or disabled board URL. TG_APPLY_BOARDS defaults to hh only.',
         };
     }
 

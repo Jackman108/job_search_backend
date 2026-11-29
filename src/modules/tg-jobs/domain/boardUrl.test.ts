@@ -18,4 +18,11 @@ describe('boardUrl', () => {
         assert.ok(parseEnabledBoards('hh,jsjob').has('jsjob'));
         assert.equal(parseEnabledBoards('hh,jsjob').has('avito'), false);
     });
+
+    it('defaults TG apply allowlist to hh only', () => {
+        const set = parseEnabledBoards(undefined);
+        assert.ok(set.has('hh'));
+        assert.equal(set.has('superjob'), false);
+        assert.equal(set.size, 1);
+    });
 });

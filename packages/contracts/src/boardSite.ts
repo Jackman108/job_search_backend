@@ -1,4 +1,4 @@
-/** Target job board for TG multi-site apply (P2). Lead origin stays VacancySource. */
+/** Job board id. Each non-HH site owns its contour (tables/modules); HH uses vacancies/feedbacks. */
 export type BoardSite = 'hh' | 'superjob' | 'avito' | 'jsjob';
 
 export const BOARD_SITE_PRIORITY: readonly BoardSite[] = ['hh', 'superjob', 'avito', 'jsjob'] as const;
