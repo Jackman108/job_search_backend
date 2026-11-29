@@ -17,7 +17,11 @@ function walk(dir, out = []) {
     return out;
 }
 
-const files = [...walk('src'), ...walk(path.join('packages', 'hh-worker', 'src'))];
+const files = [
+    ...walk('src'),
+    ...walk(path.join('packages', 'hh-worker', 'src')),
+    ...walk(path.join('packages', 'contracts', 'src')),
+];
 if (files.length === 0) {
     console.log('No *.test.ts files found');
     process.exit(0);
