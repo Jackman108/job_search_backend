@@ -10,6 +10,7 @@ import type {
     SyncResumeJob,
     SyncResumeParams,
 } from '@market-hunter/contracts';
+import { isValidHhJobId } from './jobId.js';
 
 const JOBS_DIR = process.env.HH_JOBS_DIR
     ? path.resolve(process.env.HH_JOBS_DIR)
@@ -24,13 +25,20 @@ function ensureDir(): void {
     }
 }
 
+function requireJobId(id: string): string {
+    if (!isValidHhJobId(id)) {
+        throw new Error(`invalid job id: ${id}`);
+    }
+    return id;
+}
+
 function jobPath(id: string): string {
-    return path.join(JOBS_DIR, `${id}.json`);
+    return path.join(JOBS_DIR, `${requireJobId(id)}.json`);
 }
 
 /** Side-channel so CAPTCHA answers are not lost in concurrent JSON RMW races. */
 export function captchaAnswerPath(id: string): string {
-    return path.join(JOBS_DIR, `${id}.captcha-answer`);
+    return path.join(JOBS_DIR, `${requireJobId(id)}.captcha-answer`);
 }
 
 export function writeCaptchaAnswer(id: string, answer: string): void {
@@ -105,6 +113,7 @@ export function writeJob(job: HhJob): void {
 }
 
 export function readJob(id: string): HhJob | null {
+    if (!isValidHhJobId(id)) return null;
     const p = jobPath(id);
     for (let attempt = 0; attempt < READ_RETRIES; attempt++) {
         if (!fs.existsSync(p)) return null;
@@ -194,6 +203,7 @@ export function listJobs(): HhJob[] {
         .filter((name) => name.endsWith('.json'))
         .map((name) => {
             const id = name.replace(/\.json$/, '');
+            if (!isValidHhJobId(id)) return null;
             return readJob(id);
         })
         .filter((job): job is HhJob => job !== null);

@@ -6,6 +6,8 @@ export {
     enqueueGetFeedback,
     enqueueSendFeedback,
     enqueueSyncResume,
+    isPathInsideJobsDir,
+    isValidHhJobId,
     listJobs,
     readJob,
     takeCaptchaAnswer,

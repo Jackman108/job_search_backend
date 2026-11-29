@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { Page } from 'puppeteer';
 import { SELECTORS, TIMEOUTS } from '@market-hunter/hh-worker/config';
+import { isValidHhJobId } from '../../job/jobId.js';
 import { JOBS_DIR } from '../../job/store.js';
 import { stage } from './stageLog.js';
 
@@ -13,6 +14,9 @@ const REGION_PAD_PX = 24;
 export const isPictureUrl = (src: string): boolean => /captcha\/picture/i.test(src);
 
 export function captchaImagePath(jobId: string): string {
+    if (!isValidHhJobId(jobId)) {
+        throw new Error(`invalid job id for captcha path: ${jobId}`);
+    }
     return path.join(JOBS_DIR, `${jobId}-captcha.png`);
 }
 
