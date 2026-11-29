@@ -1,3 +1,4 @@
+import type { BoardFeedbackRepo, BoardVacancySource } from './boardFeedbackRepo.types.js';
 import type { BoardVacancyRepo } from './boardVacancyRepo.types.js';
 import type { JobBroadcast } from './broadcast.types.js';
 import type { CredentialsRepo } from './credentialsRepo.types.js';
@@ -21,6 +22,12 @@ export interface ProcessJobDeps {
     avitoVacancyRepo?: BoardVacancyRepo;
     /** JS Job contour — required for jsjobSerp. */
     jsjobVacancyRepo?: BoardVacancyRepo;
+    sjFeedbackRepo?: BoardFeedbackRepo;
+    avitoFeedbackRepo?: BoardFeedbackRepo;
+    jsjobFeedbackRepo?: BoardFeedbackRepo;
+    sjVacancySource?: BoardVacancySource;
+    avitoVacancySource?: BoardVacancySource;
+    jsjobVacancySource?: BoardVacancySource;
 }
 
 /** Narrower slice for Puppeteer scenarios (repos + broadcast; no API imports). */

@@ -34,4 +34,20 @@ export function registerJsJobJobRoutes(app: express.Application): void {
      *         description: Unauthorized
      */
     registerRoute(app, 'post', '/jsjob/apply', JsJobJobController, 'startApply');
+
+    /**
+     * @swagger
+     * /jsjob/feedback/refresh:
+     *   post:
+     *     summary: Queue JS Job feedback refresh into jsjob_feedbacks
+     *     tags: [JsJob]
+     *     security:
+     *       - bearerAuth: []
+     *     responses:
+     *       202:
+     *         description: Queued
+     *       401:
+     *         description: Unauthorized
+     */
+    registerRoute(app, 'post', '/jsjob/feedback/refresh', JsJobJobController, 'refreshFeedback');
 }

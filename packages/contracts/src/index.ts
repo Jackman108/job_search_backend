@@ -4,6 +4,7 @@ export type { BoardContourSite, BoardFeedbackRow, BoardVacancyRow } from './boar
 export type {
     AvitoApplyParams,
     AvitoSerpParams,
+    BoardFeedbackRefreshParams,
     GetFeedbackParams,
     HhApplyEndReason,
     HhApplySummary,
@@ -18,6 +19,7 @@ export type {
 } from './payload.js';
 export type {
     AvitoApplyJob,
+    AvitoFeedbackRefreshJob,
     AvitoSerpJob,
     GetFeedbackJob,
     HhJob,
@@ -25,9 +27,11 @@ export type {
     HhJobKind,
     HhJobStatus,
     JsJobApplyJob,
+    JsJobFeedbackRefreshJob,
     JsJobSerpJob,
     SendFeedbackJob,
     SjApplyJob,
+    SjFeedbackRefreshJob,
     SjSerpJob,
     SyncResumeJob,
     TgIngestJob,

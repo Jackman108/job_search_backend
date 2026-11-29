@@ -89,6 +89,11 @@ export interface JsJobApplyParams {
     message?: string;
 }
 
+/** Refresh board feedback table for the user (site contour). */
+export interface BoardFeedbackRefreshParams {
+    userId: string;
+}
+
 /** Why the apply loop finished (done-modal copy). */
 export type HhApplyEndReason = 'last_page' | 'page_cap' | 'apply_cap' | 'dry_run' | 'stopped' | 'aborted';
 
