@@ -10,11 +10,16 @@ export type HhJobKind = 'sendFeedback' | 'getFeedback' | 'syncResume' | 'tgInges
 
 export type HhJobStatus = 'queued' | 'running' | 'done' | 'error' | 'cancelled';
 
+/** Where a vacancy / apply job originated (also in applyAspect). */
+export type VacancySource = 'hh' | 'telegram';
+
 export interface HhJobBase {
     id: string;
     kind: HhJobKind;
     status: HhJobStatus;
     createdAt: string;
+    /** Origin of the vacancy/apply path (TG deep-link sets telegram). */
+    source?: VacancySource;
     startedAt?: string;
     finishedAt?: string;
     error?: string;
@@ -48,7 +53,6 @@ export interface SyncResumeJob extends HhJobBase {
 export interface TgIngestJob extends HhJobBase {
     kind: 'tgIngest';
     payload: TgIngestParams;
-    source?: 'telegram';
 }
 
 export type HhJob = SendFeedbackJob | GetFeedbackJob | SyncResumeJob | TgIngestJob;

@@ -22,10 +22,14 @@ None for jobs (`.hh-jobs` files). Messages: `tg_source` / `tg_message` via inges
 | Method | Path | Auth |
 |--------|------|------|
 | POST | `/tg/start-ingest` | yes → **202** `{ jobId }` |
+| POST | `/tg/apply` | yes → **202** `{ jobId }` HH deep-link (`source=telegram`) |
 
-Poll status: existing `GET /jobs/:jobId`.
+Poll status: existing `GET /jobs/:jobId` (incl. captcha).
+
+Body for `/tg/apply`: `tgMessageId` and/or `hhVacancyUrl`; optional `email`/`password`/`position`/`message` (else saved vacancy_auth + vacancy_submit).
 
 ## Security
 
 - JWT required; jobs scoped by `userId`.
-- Single-flight: supersedes older `tgIngest` for the same user.
+- Single-flight: supersedes older `tgIngest` / `sendFeedback` for the same user.
+- HH password never stored on job file (S2).

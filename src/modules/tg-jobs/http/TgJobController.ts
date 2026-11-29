@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { AuthenticatedRequest } from '../../../interface/index.js';
 import { handleErrors } from '@middlewares';
+import { enqueueTgHhApply, type TgApplyBody } from '../application/tgApplyService.js';
 import { enqueueTgIngestJob } from '../application/tgJobService.js';
 
 export class TgJobController {
@@ -10,6 +11,24 @@ export class TgJobController {
             res.status(202).json({ message: 'TG ingest queued.', jobId, mode: 'queue' });
         } catch (error) {
             handleErrors(res, error, 'TG ingest enqueue error.');
+        }
+    }
+
+    async applyFromTg(req: AuthenticatedRequest, res: Response) {
+        try {
+            const result = await enqueueTgHhApply(req.userId!, (req.body || {}) as TgApplyBody);
+            if (!result.ok) {
+                res.status(result.status).json({ message: result.message });
+                return;
+            }
+            res.status(202).json({
+                message: 'TG→HH apply queued (detached worker).',
+                jobId: result.jobId,
+                mode: 'queue',
+                source: 'telegram',
+            });
+        } catch (error) {
+            handleErrors(res, error, 'TG apply enqueue error.');
         }
     }
 }

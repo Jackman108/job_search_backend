@@ -7,6 +7,7 @@ import type {
     HhJobStatusResponse,
     SendFeedbackParams,
     SyncResumeParams,
+    VacancySource,
 } from '@market-hunter/contracts';
 import { isPathInsideJobsDir, isValidHhJobId } from '@market-hunter/hh-worker/job';
 import { cancelJobsForUser } from '../infrastructure/worker/cancelJobs.js';
@@ -20,9 +21,12 @@ function supersedeSameKind(userId: string, kind: 'sendFeedback' | 'getFeedback' 
     cancelJobsForUser(userId, { kinds: [kind] });
 }
 
-export function enqueueApply(payload: SendFeedbackParams): { jobId: string } {
+export function enqueueApply(
+    payload: SendFeedbackParams,
+    opts?: { source?: VacancySource },
+): { jobId: string } {
     supersedeSameKind(payload.userId, 'sendFeedback');
-    return queueSendFeedback(payload);
+    return queueSendFeedback(payload, opts);
 }
 
 export function enqueueFeedbackRefresh(payload: GetFeedbackParams): { jobId: string } {
