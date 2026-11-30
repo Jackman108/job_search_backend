@@ -1,4 +1,5 @@
 import { buildOutreachDraftText } from '../domain/draftText.js';
+import { assertCanApprove, assertCanSend, normalizeOutreachEmail, resolveSendOutcome } from '../domain/outreachFlow.js';
 import type { TgOutreachDraft, TgOutreachStatus } from '../domain/types.js';
 import { resolveSendMode, tgOutreachConfig } from '../module.config.js';
 import {
@@ -11,12 +12,6 @@ import {
 
 export type OutreachErr = { ok: false; status: 400 | 404 | 409; message: string; code?: string };
 export type OutreachOk<T> = { ok: true } & T;
-
-function normalizeEmail(raw: string): string | null {
-    const e = raw.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return null;
-    return e;
-}
 
 export async function listDrafts(
     userId: string,
@@ -52,7 +47,7 @@ export async function createDrafts(
     const created: TgOutreachDraft[] = [];
     let skipped = 0;
     for (const m of msgs) {
-        const toEmail = normalizeEmail(m.contact_email);
+        const toEmail = normalizeOutreachEmail(m.contact_email);
         if (!toEmail) {
             skipped += 1;
             continue;
@@ -81,8 +76,9 @@ export async function approveDraft(
 ): Promise<OutreachOk<{ draft: TgOutreachDraft }> | OutreachErr> {
     const draft = await getOutreachDraft(userId, id);
     if (!draft) return { ok: false, status: 404, message: 'Draft not found.' };
-    if (draft.status !== 'draft') {
-        return { ok: false, status: 409, message: `Expected draft, got ${draft.status}.`, code: 'BAD_STATUS' };
+    const gate = assertCanApprove(draft.status);
+    if (!gate.ok) {
+        return { ok: false, status: 409, message: gate.message, code: gate.code };
     }
     const updated = await updateOutreachStatus(userId, id, { status: 'approved' });
     if (!updated) return { ok: false, status: 404, message: 'Draft not found.' };
@@ -95,33 +91,21 @@ export async function sendDraft(
 ): Promise<OutreachOk<{ draft: TgOutreachDraft; mailtoUrl?: string; mode: string }> | OutreachErr> {
     const draft = await getOutreachDraft(userId, id);
     if (!draft) return { ok: false, status: 404, message: 'Draft not found.' };
-    if (draft.status !== 'approved') {
-        return {
-            ok: false,
-            status: 409,
-            message: 'Approve draft before send.',
-            code: 'NEED_APPROVE',
-        };
+    const gate = assertCanSend(draft.status);
+    if (!gate.ok) {
+        return { ok: false, status: 409, message: gate.message, code: gate.code };
     }
     const mode = resolveSendMode();
-    if (mode === 'smtp') {
-        return {
-            ok: false,
-            status: 400,
-            message: 'SMTP send not configured yet (phase 1: log|mailto).',
-            code: 'SMTP_LATER',
-        };
+    const outcome = resolveSendOutcome(mode, draft);
+    if (!outcome.ok) {
+        return { ok: false, status: 400, message: outcome.message, code: outcome.code };
     }
-    const mailtoUrl =
-        mode === 'mailto'
-            ? `mailto:${encodeURIComponent(draft.toEmail)}?subject=${encodeURIComponent(draft.subject)}&body=${encodeURIComponent(draft.body)}`
-            : undefined;
     const updated = await updateOutreachStatus(userId, id, {
         status: 'sent',
-        sendMode: mode,
+        sendMode: outcome.mode,
         error: null,
         sentAt: new Date(),
     });
     if (!updated) return { ok: false, status: 404, message: 'Draft not found.' };
-    return { ok: true, draft: updated, mailtoUrl, mode };
+    return { ok: true, draft: updated, mailtoUrl: outcome.mailtoUrl, mode: outcome.mode };
 }
