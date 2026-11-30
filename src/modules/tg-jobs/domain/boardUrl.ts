@@ -40,16 +40,12 @@ export function pickBoardFromUrls(urls: string[]): BoardHit | null {
     return null;
 }
 
-/** TG inbox apply allowlist. Default: HH only — other boards use /sj, /avito, /jsjob contours. */
+/** TG inbox apply allowlist — HH only (non-HH tokens ignored). */
 export function parseEnabledBoards(raw: string | undefined): Set<BoardSite> {
-    const fallback: BoardSite[] = ['hh'];
-    const parts = (raw || fallback.join(','))
+    const parts = (raw || 'hh')
         .split(',')
         .map((s) => s.trim().toLowerCase())
         .filter(Boolean);
-    const set = new Set<BoardSite>();
-    for (const p of parts) {
-        if (p === 'hh' || p === 'superjob' || p === 'avito' || p === 'jsjob') set.add(p);
-    }
-    return set.size ? set : new Set(fallback);
+    if (parts.includes('hh')) return new Set<BoardSite>(['hh']);
+    return new Set<BoardSite>(['hh']);
 }

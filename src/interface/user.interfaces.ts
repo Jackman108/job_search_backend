@@ -1,8 +1,14 @@
+export type ProfileBoardFlags = {
+    hh: boolean;
+    jsjob: boolean;
+};
+
 export interface UserProfileUpdateFields {
     user_id: string;
     first_name: string;
     last_name: string;
     avatar?: string;
+    board_flags?: ProfileBoardFlags;
 }
 
 export interface ProfileRank {
@@ -24,6 +30,7 @@ export interface ProfileData {
     spin_count: number;
     successful_responses_count: number;
     current_status: string;
+    board_flags?: ProfileBoardFlags;
     /** Derived engagement rank (not a DB column). */
     rank?: ProfileRank;
 }

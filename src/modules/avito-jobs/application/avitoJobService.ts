@@ -15,7 +15,7 @@ export function enqueueAvitoSerpJob(payload: AvitoSerpParams): { jobId: string }
 }
 
 export function enqueueAvitoApplyJob(payload: AvitoApplyParams): { jobId: string } {
-    cancelJobsForUser(payload.userId, { kinds: ['avitoApply', 'tgSiteApply'] });
+    cancelJobsForUser(payload.userId, { kinds: ['avitoApply'] });
     const job = enqueueAvitoApply(payload);
     spawnWorker(job.id);
     return { jobId: job.id };

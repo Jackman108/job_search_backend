@@ -1,6 +1,7 @@
+import { getUserProfile, isBoardEnabled } from '../../profile/index.js';
 import { executeQuery } from '../../../utils/queryHelpers.js';
 import { pickBoardFromUrls } from '../domain/boardUrl.js';
-import { getSiteAdapter, resolveEnabledAdapter } from './adapters/registry.js';
+import { resolveEnabledAdapter } from './adapters/registry.js';
 import type { SiteApplyResult } from '../domain/siteApplyAdapter.js';
 
 export type TgApplyBody = {
@@ -37,17 +38,13 @@ async function resolveMessage(tgMessageId: string | number): Promise<MsgRow | nu
     return rows[0] || null;
 }
 
-/**
- * TG apply from inbox. SoT: HH deep-link (and contacts elsewhere).
- * SuperJob/Avito/JS Job apply via their own contours — not TG (deprecated here).
- */
+/** TG apply from inbox — HH deep-link only. */
 export async function enqueueTgApply(userId: string, body: TgApplyBody): Promise<SiteApplyResult> {
     let url =
         (typeof body.vacancyUrl === 'string' && body.vacancyUrl.trim()) ||
         (typeof body.hhVacancyUrl === 'string' && body.hhVacancyUrl.trim()) ||
         '';
     let titleHint: string | null = null;
-    let siteHint: string | null = null;
 
     if (!url && body.tgMessageId != null && String(body.tgMessageId).trim()) {
         const row = await resolveMessage(body.tgMessageId);
@@ -55,17 +52,14 @@ export async function enqueueTgApply(userId: string, body: TgApplyBody): Promise
             return { ok: false, status: 400, message: 'TG message not found.' };
         }
         titleHint = row.title;
-        siteHint = row.target_site;
-        url = row.primary_url || row.hh_vacancy_url || '';
+        url = row.hh_vacancy_url || '';
         if (!url && Array.isArray(row.urls)) {
             const hit = pickBoardFromUrls(row.urls);
-            if (hit) {
-                url = hit.vacancyUrl;
-                siteHint = hit.site;
-            }
+            if (hit?.site === 'hh') url = hit.vacancyUrl;
         }
-        if (!url && siteHint === 'jsjob') {
-            url = 'https://jsjob.test/vacancy/synthetic';
+        if (!url && row.primary_url) {
+            const hit = pickBoardFromUrls([row.primary_url]);
+            if (hit?.site === 'hh') url = hit.vacancyUrl;
         }
     }
 
@@ -77,26 +71,33 @@ export async function enqueueTgApply(userId: string, body: TgApplyBody): Promise
         };
     }
 
-    const hit = pickBoardFromUrls([url]) || (siteHint === 'jsjob' ? { site: 'jsjob' as const, vacancyUrl: url } : null);
+    const hit = pickBoardFromUrls([url]);
     if (hit && hit.site !== 'hh') {
         return {
             ok: false,
             status: 400,
-            code: 'BOARD_USE_SITE_CONTOUR',
-            message: `Apply for ${hit.site} lives on that board’s page (/sj, /avito, /jsjob) — not Telegram. TG apply is HH-only.`,
+            code: 'TG_APPLY_HH_ONLY',
+            message: `Telegram apply is HH-only. Use the ${hit.site} board page for that site.`,
         };
     }
 
-    let adapter = resolveEnabledAdapter(url);
-    if (!adapter && siteHint === 'jsjob') {
-        adapter = getSiteAdapter('jsjob') || null;
-    }
+    const adapter = resolveEnabledAdapter(url);
     if (!adapter) {
         return {
             ok: false,
             status: 400,
             code: 'BOARD_UNSUPPORTED',
-            message: 'Unsupported or disabled board URL. TG_APPLY_BOARDS defaults to hh only.',
+            message: 'Unsupported or disabled board URL. TG_APPLY_BOARDS is HH-only.',
+        };
+    }
+
+    const profile = await getUserProfile(userId);
+    if (!isBoardEnabled(profile.board_flags || { hh: true, jsjob: false }, 'hh')) {
+        return {
+            ok: false,
+            status: 403,
+            code: 'BOARD_FLAG_OFF',
+            message: 'HH board is disabled in your profile flags.',
         };
     }
 
