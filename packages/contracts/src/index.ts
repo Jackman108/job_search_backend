@@ -2,9 +2,13 @@ export type { BoardSite } from './boardSite.js';
 export { BOARD_SITE_PRIORITY, isBoardSite } from './boardSite.js';
 export type { BoardContourSite, BoardFeedbackRow, BoardVacancyRow } from './boardVacancy.js';
 export type {
+    AvitoApplyParams,
+    AvitoSerpParams,
     GetFeedbackParams,
     HhApplyEndReason,
     HhApplySummary,
+    JsJobApplyParams,
+    JsJobSerpParams,
     SendFeedbackParams,
     SjApplyParams,
     SjSerpParams,
@@ -13,11 +17,15 @@ export type {
     TgSiteApplyParams,
 } from './payload.js';
 export type {
+    AvitoApplyJob,
+    AvitoSerpJob,
     GetFeedbackJob,
     HhJob,
     HhJobBase,
     HhJobKind,
     HhJobStatus,
+    JsJobApplyJob,
+    JsJobSerpJob,
     SendFeedbackJob,
     SjApplyJob,
     SjSerpJob,

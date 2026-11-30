@@ -29,6 +29,10 @@ export {
     enqueueTgSiteApply,
     enqueueSjSerp,
     enqueueSjApply,
+    enqueueAvitoSerp,
+    enqueueAvitoApply,
+    enqueueJsJobSerp,
+    enqueueJsJobApply,
 } from './infrastructure/worker/jobStore.js';
 
 /** Composition entry: validate config + mount HH job HTTP routes. */

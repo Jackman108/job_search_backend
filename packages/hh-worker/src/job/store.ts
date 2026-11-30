@@ -7,10 +7,6 @@ import type {
     HhJob,
     SendFeedbackJob,
     SendFeedbackParams,
-    SjApplyJob,
-    SjApplyParams,
-    SjSerpJob,
-    SjSerpParams,
     SyncResumeJob,
     SyncResumeParams,
     TgIngestJob,
@@ -98,6 +94,10 @@ export function redactJobForDisk(job: HhJob): HhJob {
         job.kind === 'tgSiteApply' ||
         job.kind === 'sjSerp' ||
         job.kind === 'sjApply' ||
+        job.kind === 'avitoSerp' ||
+        job.kind === 'avitoApply' ||
+        job.kind === 'jsjobSerp' ||
+        job.kind === 'jsjobApply' ||
         !job.payload ||
         typeof job.payload !== 'object'
     ) {
@@ -240,31 +240,14 @@ export function enqueueTgSiteApply(payload: TgSiteApplyParams): TgSiteApplyJob {
     return job;
 }
 
-export function enqueueSjSerp(payload: SjSerpParams): SjSerpJob {
-    const job: SjSerpJob = {
-        id: randomUUID(),
-        kind: 'sjSerp',
-        status: 'queued',
-        createdAt: new Date().toISOString(),
-        userId: payload.userId,
-        payload,
-    };
-    writeJob(job);
-    return job;
-}
-
-export function enqueueSjApply(payload: SjApplyParams): SjApplyJob {
-    const job: SjApplyJob = {
-        id: randomUUID(),
-        kind: 'sjApply',
-        status: 'queued',
-        createdAt: new Date().toISOString(),
-        userId: payload.userId,
-        payload,
-    };
-    writeJob(job);
-    return job;
-}
+export {
+    enqueueSjSerp,
+    enqueueSjApply,
+    enqueueAvitoSerp,
+    enqueueAvitoApply,
+    enqueueJsJobSerp,
+    enqueueJsJobApply,
+} from './storeBoardJobs.js';
 
 /** All jobs currently on disk (queued/running/terminal). */
 export function listJobs(): HhJob[] {

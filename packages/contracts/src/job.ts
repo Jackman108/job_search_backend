@@ -1,6 +1,10 @@
 import type {
+    AvitoApplyParams,
+    AvitoSerpParams,
     GetFeedbackParams,
     HhApplySummary,
+    JsJobApplyParams,
+    JsJobSerpParams,
     SendFeedbackParams,
     SjApplyParams,
     SjSerpParams,
@@ -10,7 +14,17 @@ import type {
 } from './payload.js';
 
 export type HhJobKind =
-    'sendFeedback' | 'getFeedback' | 'syncResume' | 'tgIngest' | 'tgSiteApply' | 'sjSerp' | 'sjApply';
+    | 'sendFeedback'
+    | 'getFeedback'
+    | 'syncResume'
+    | 'tgIngest'
+    | 'tgSiteApply'
+    | 'sjSerp'
+    | 'sjApply'
+    | 'avitoSerp'
+    | 'avitoApply'
+    | 'jsjobSerp'
+    | 'jsjobApply';
 
 export type HhJobStatus = 'queued' | 'running' | 'done' | 'error' | 'cancelled';
 
@@ -74,5 +88,35 @@ export interface SjApplyJob extends HhJobBase {
     payload: SjApplyParams;
 }
 
+export interface AvitoSerpJob extends HhJobBase {
+    kind: 'avitoSerp';
+    payload: AvitoSerpParams;
+}
+
+export interface AvitoApplyJob extends HhJobBase {
+    kind: 'avitoApply';
+    payload: AvitoApplyParams;
+}
+
+export interface JsJobSerpJob extends HhJobBase {
+    kind: 'jsjobSerp';
+    payload: JsJobSerpParams;
+}
+
+export interface JsJobApplyJob extends HhJobBase {
+    kind: 'jsjobApply';
+    payload: JsJobApplyParams;
+}
+
 export type HhJob =
-    SendFeedbackJob | GetFeedbackJob | SyncResumeJob | TgIngestJob | TgSiteApplyJob | SjSerpJob | SjApplyJob;
+    | SendFeedbackJob
+    | GetFeedbackJob
+    | SyncResumeJob
+    | TgIngestJob
+    | TgSiteApplyJob
+    | SjSerpJob
+    | SjApplyJob
+    | AvitoSerpJob
+    | AvitoApplyJob
+    | JsJobSerpJob
+    | JsJobApplyJob;

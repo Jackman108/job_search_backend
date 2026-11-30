@@ -59,6 +59,36 @@ export interface SjApplyParams {
     message?: string;
 }
 
+/** Avito vacancy search → avito_vacancies (harness or AVITO_SERP_URL). */
+export interface AvitoSerpParams {
+    userId: string;
+    keyword: string;
+    count?: number;
+}
+
+/** Avito apply one vacancy (manual/partner gate via AVITO_APPLY_MODE). */
+export interface AvitoApplyParams {
+    userId: string;
+    vacancyUrl: string;
+    title?: string;
+    message?: string;
+}
+
+/** JS Job harness SERP → jsjob_vacancies. */
+export interface JsJobSerpParams {
+    userId: string;
+    keyword: string;
+    count?: number;
+}
+
+/** JS Job harness apply one vacancy URL. */
+export interface JsJobApplyParams {
+    userId: string;
+    vacancyUrl: string;
+    title?: string;
+    message?: string;
+}
+
 /** Why the apply loop finished (done-modal copy). */
 export type HhApplyEndReason = 'last_page' | 'page_cap' | 'apply_cap' | 'dry_run' | 'stopped' | 'aborted';
 
