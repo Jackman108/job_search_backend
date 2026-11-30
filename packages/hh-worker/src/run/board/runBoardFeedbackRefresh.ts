@@ -122,8 +122,8 @@ export async function runJsJobFeedbackRefresh(
         vacancySource: BoardVacancySource;
     },
 ): Promise<{ upserted: number; mode: 'harness' }> {
-    deps.broadcast.broadcast('JS Job feedback harness refresh');
+    deps.broadcast.broadcast('JS Job feedback refresh from vacancies (no candidate inbox API)');
     const upserted = await upsertHarness('jsjob', payload.userId, deps.vacancySource, deps.feedbackRepo);
-    deps.broadcast.broadcast(`JS Job feedback harness upserted=${upserted}`);
+    deps.broadcast.broadcast(`JS Job feedback upserted=${upserted}`);
     return { upserted, mode: 'harness' };
 }

@@ -4,6 +4,7 @@ export { detectBoardFromUrl, pickPrimaryBoard, titleLooksLikeJsRole } from './de
 export type { DetectedBoard, IngestBoardSite } from './detectBoard.js';
 export { pickPrimaryEmail, pickPrimaryPhone } from './extractContacts.js';
 export { scrapePublicChannel, parseTmeHtml } from './tmePublicScrape.js';
+export type { TmePost } from './tmePublicScrape.js';
 export { loadChannelSeed, seedTgSources } from './seedSources.js';
 export { runOpenChannelIngest } from './runOpenChannelIngest.js';
 export { pollOnce } from './pollBotApi.js';
