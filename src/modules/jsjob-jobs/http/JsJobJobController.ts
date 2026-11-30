@@ -1,7 +1,11 @@
 import { Response } from 'express';
 import { handleErrors } from '@middlewares';
 import type { AuthenticatedRequest } from '../../../interface/index.js';
-import { enqueueJsJobApplyJob, enqueueJsJobSerpJob } from '../application/jsjobJobService.js';
+import {
+    enqueueJsJobApplyJob,
+    enqueueJsJobFeedbackRefreshJob,
+    enqueueJsJobSerpJob,
+} from '../application/jsjobJobService.js';
 
 export class JsJobJobController {
     async startSerp(req: AuthenticatedRequest, res: Response) {
@@ -52,6 +56,19 @@ export class JsJobJobController {
             });
         } catch (error) {
             handleErrors(res, error, 'JS Job apply enqueue error.');
+        }
+    }
+
+    async refreshFeedback(req: AuthenticatedRequest, res: Response) {
+        try {
+            const { jobId } = enqueueJsJobFeedbackRefreshJob({ userId: req.userId! });
+            res.status(202).json({
+                jobId,
+                mode: 'queue',
+                message: 'JS Job feedback refresh queued (detached worker).',
+            });
+        } catch (error) {
+            handleErrors(res, error, 'JS Job feedback refresh enqueue error.');
         }
     }
 }

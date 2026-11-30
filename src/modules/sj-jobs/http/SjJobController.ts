@@ -1,7 +1,7 @@
 import { Response } from 'express';
 import { handleErrors } from '@middlewares';
 import type { AuthenticatedRequest } from '../../../interface/index.js';
-import { enqueueSjApplyJob, enqueueSjSerpJob } from '../application/sjJobService.js';
+import { enqueueSjApplyJob, enqueueSjFeedbackRefreshJob, enqueueSjSerpJob } from '../application/sjJobService.js';
 
 export class SjJobController {
     async startSerp(req: AuthenticatedRequest, res: Response) {
@@ -53,6 +53,19 @@ export class SjJobController {
             });
         } catch (error) {
             handleErrors(res, error, 'SuperJob apply enqueue error.');
+        }
+    }
+
+    async refreshFeedback(req: AuthenticatedRequest, res: Response) {
+        try {
+            const { jobId } = enqueueSjFeedbackRefreshJob({ userId: req.userId! });
+            res.status(202).json({
+                jobId,
+                mode: 'queue',
+                message: 'SuperJob feedback refresh queued (detached worker).',
+            });
+        } catch (error) {
+            handleErrors(res, error, 'SuperJob feedback refresh enqueue error.');
         }
     }
 }

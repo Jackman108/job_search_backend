@@ -1,6 +1,7 @@
 import type {
     AvitoApplyParams,
     AvitoSerpParams,
+    BoardFeedbackRefreshParams,
     GetFeedbackParams,
     HhApplySummary,
     JsJobApplyParams,
@@ -24,7 +25,10 @@ export type HhJobKind =
     | 'avitoSerp'
     | 'avitoApply'
     | 'jsjobSerp'
-    | 'jsjobApply';
+    | 'jsjobApply'
+    | 'sjFeedbackRefresh'
+    | 'avitoFeedbackRefresh'
+    | 'jsjobFeedbackRefresh';
 
 export type HhJobStatus = 'queued' | 'running' | 'done' | 'error' | 'cancelled';
 
@@ -108,6 +112,21 @@ export interface JsJobApplyJob extends HhJobBase {
     payload: JsJobApplyParams;
 }
 
+export interface SjFeedbackRefreshJob extends HhJobBase {
+    kind: 'sjFeedbackRefresh';
+    payload: BoardFeedbackRefreshParams;
+}
+
+export interface AvitoFeedbackRefreshJob extends HhJobBase {
+    kind: 'avitoFeedbackRefresh';
+    payload: BoardFeedbackRefreshParams;
+}
+
+export interface JsJobFeedbackRefreshJob extends HhJobBase {
+    kind: 'jsjobFeedbackRefresh';
+    payload: BoardFeedbackRefreshParams;
+}
+
 export type HhJob =
     | SendFeedbackJob
     | GetFeedbackJob
@@ -119,4 +138,7 @@ export type HhJob =
     | AvitoSerpJob
     | AvitoApplyJob
     | JsJobSerpJob
-    | JsJobApplyJob;
+    | JsJobApplyJob
+    | SjFeedbackRefreshJob
+    | AvitoFeedbackRefreshJob
+    | JsJobFeedbackRefreshJob;

@@ -966,6 +966,27 @@
         }
       }
     },
+    "/avito/feedback/refresh": {
+      "post": {
+        "summary": "Queue Avito feedback refresh into avito_feedbacks",
+        "tags": [
+          "Avito"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Queued"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
     "/feedback": {
       "get": {
         "summary": "Получить список отзывов",
@@ -1375,6 +1396,27 @@
     "/jsjob/apply": {
       "post": {
         "summary": "Queue JS Job harness apply for one vacancy URL",
+        "tags": [
+          "JsJob"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Queued"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/jsjob/feedback/refresh": {
+      "post": {
+        "summary": "Queue JS Job feedback refresh into jsjob_feedbacks",
         "tags": [
           "JsJob"
         ],
@@ -2551,6 +2593,27 @@
     "/sj/apply": {
       "post": {
         "summary": "Queue SuperJob API apply for one vacancy URL",
+        "tags": [
+          "SuperJob"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Queued"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/sj/feedback/refresh": {
+      "post": {
+        "summary": "Queue SuperJob feedback refresh into sj_feedbacks",
         "tags": [
           "SuperJob"
         ],

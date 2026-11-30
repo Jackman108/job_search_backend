@@ -4,6 +4,7 @@ import { syncResume } from '../run/syncResume.js';
 import type { CredentialsRepo } from './credentialsRepo.types.js';
 import { createJobStoreBroadcast } from './jobStoreBroadcast.js';
 import { processBoardContourJob } from './processBoardContour.js';
+import { processBoardFeedbackJob } from './processBoardFeedback.js';
 import type { ProcessJobDeps } from './processJob.deps.js';
 import { claimQueuedJob, readJob, updateJob } from './store.js';
 
@@ -165,6 +166,12 @@ export async function processJob(id: string, deps: ProcessJobDeps): Promise<void
             job.kind === 'jsjobApply'
         ) {
             await processBoardContourJob(id, job, deps, broadcast);
+        } else if (
+            job.kind === 'sjFeedbackRefresh' ||
+            job.kind === 'avitoFeedbackRefresh' ||
+            job.kind === 'jsjobFeedbackRefresh'
+        ) {
+            await processBoardFeedbackJob(id, job, deps, broadcast);
         } else {
             const payload = await resolvePayloadCredentials(job.payload, deps.credentialsRepo);
             await syncResume(payload, {

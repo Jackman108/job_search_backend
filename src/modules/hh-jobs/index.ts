@@ -33,6 +33,9 @@ export {
     enqueueAvitoApply,
     enqueueJsJobSerp,
     enqueueJsJobApply,
+    enqueueSjFeedbackRefresh,
+    enqueueAvitoFeedbackRefresh,
+    enqueueJsJobFeedbackRefresh,
 } from './infrastructure/worker/jobStore.js';
 
 /** Composition entry: validate config + mount HH job HTTP routes. */

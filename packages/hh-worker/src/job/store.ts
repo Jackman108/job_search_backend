@@ -98,6 +98,9 @@ export function redactJobForDisk(job: HhJob): HhJob {
         job.kind === 'avitoApply' ||
         job.kind === 'jsjobSerp' ||
         job.kind === 'jsjobApply' ||
+        job.kind === 'sjFeedbackRefresh' ||
+        job.kind === 'avitoFeedbackRefresh' ||
+        job.kind === 'jsjobFeedbackRefresh' ||
         !job.payload ||
         typeof job.payload !== 'object'
     ) {
@@ -248,6 +251,11 @@ export {
     enqueueJsJobSerp,
     enqueueJsJobApply,
 } from './storeBoardJobs.js';
+export {
+    enqueueSjFeedbackRefresh,
+    enqueueAvitoFeedbackRefresh,
+    enqueueJsJobFeedbackRefresh,
+} from './storeBoardFeedback.js';
 
 /** All jobs currently on disk (queued/running/terminal). */
 export function listJobs(): HhJob[] {

@@ -1,7 +1,11 @@
 import { Response } from 'express';
 import { handleErrors } from '@middlewares';
 import type { AuthenticatedRequest } from '../../../interface/index.js';
-import { enqueueAvitoApplyJob, enqueueAvitoSerpJob } from '../application/avitoJobService.js';
+import {
+    enqueueAvitoApplyJob,
+    enqueueAvitoFeedbackRefreshJob,
+    enqueueAvitoSerpJob,
+} from '../application/avitoJobService.js';
 
 export class AvitoJobController {
     async startSerp(req: AuthenticatedRequest, res: Response) {
@@ -52,6 +56,19 @@ export class AvitoJobController {
             });
         } catch (error) {
             handleErrors(res, error, 'Avito apply enqueue error.');
+        }
+    }
+
+    async refreshFeedback(req: AuthenticatedRequest, res: Response) {
+        try {
+            const { jobId } = enqueueAvitoFeedbackRefreshJob({ userId: req.userId! });
+            res.status(202).json({
+                jobId,
+                mode: 'queue',
+                message: 'Avito feedback refresh queued (detached worker).',
+            });
+        } catch (error) {
+            handleErrors(res, error, 'Avito feedback refresh enqueue error.');
         }
     }
 }

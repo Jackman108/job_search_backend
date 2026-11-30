@@ -40,3 +40,39 @@ export async function listSjFeedbacks(userId: string): Promise<SjFeedbackRow[]> 
     );
     return rows.map(mapRow);
 }
+
+export type SjFeedbackUpsert = {
+    id: string;
+    vacancy_id: string;
+    feedback_text: string | null;
+    feedback_date: Date | string | null;
+    response_status: string | null;
+    title_vacancy: string | null;
+    title_company: string | null;
+};
+
+export async function upsertSjFeedback(userId: string, data: SjFeedbackUpsert): Promise<void> {
+    const table = sjFeedbackTableIdent();
+    await executeQuery(
+        `INSERT INTO ${table} (
+            user_id, id, vacancy_id, feedback_text, feedback_date, response_status, title_vacancy, title_company
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+         ON CONFLICT (user_id, id) DO UPDATE SET
+            vacancy_id = EXCLUDED.vacancy_id,
+            feedback_text = COALESCE(EXCLUDED.feedback_text, ${table}.feedback_text),
+            feedback_date = COALESCE(EXCLUDED.feedback_date, ${table}.feedback_date),
+            response_status = COALESCE(EXCLUDED.response_status, ${table}.response_status),
+            title_vacancy = COALESCE(EXCLUDED.title_vacancy, ${table}.title_vacancy),
+            title_company = COALESCE(EXCLUDED.title_company, ${table}.title_company)`,
+        [
+            userId,
+            data.id,
+            data.vacancy_id,
+            data.feedback_text,
+            data.feedback_date,
+            data.response_status,
+            data.title_vacancy,
+            data.title_company,
+        ],
+    );
+}
