@@ -1,12 +1,18 @@
 import { createRequire } from 'node:module';
-import { SELECTORS, TIMEOUTS, VACANCY_STATUS } from '@market-hunter/hh-worker/config';
+import { Page } from 'puppeteer';
+import { APPLY_SUCCESS_RE, SELECTORS, TIMEOUTS, VACANCY_STATUS } from '@market-hunter/hh-worker/config';
 import { ProcessVacancyParams } from '@market-hunter/hh-worker/types';
 import type { VacancyRepo } from '../../../job/vacancyRepo.types.js';
 import { stage } from '../../helpers/stageLog.js';
 import { readCaptchaSrc, waitAndSubmitCaptchaAnswer } from '../../helpers/waitForCaptchaAnswer.js';
 import { clickVacancyApply } from './clickVacancyApply.js';
 import { clickVacancyPageApply } from './clickVacancyPageApply.js';
-import { detectApplyOutcome, detectEarlyPreflight, isSubmitDisabled } from './detectApplyState.js';
+import {
+    detectApplyOutcome,
+    detectEarlyPreflight,
+    isSubmitDisabled,
+    type ApplyDetectResult,
+} from './detectApplyState.js';
 import { dismissApplyExtras } from './dismissApplyExtras.js';
 import { ensureSerpReady } from './ensureSerpReady.js';
 import { fillNativeValue } from './fillNativeValue.js';
@@ -17,11 +23,35 @@ const require = createRequire(import.meta.url);
 const clickResponseLinkTopInPage = require('./clickResponseLinkTop.browser.js') as (sels: typeof SELECTORS) => void;
 const clickCoverLetterToggleInPage = require('./clickCoverLetterToggle.browser.js') as () => boolean;
 const visibleCaptchaInPage = require('./visibleCaptcha.browser.js') as (sels: typeof SELECTORS) => boolean;
+const readBodyHintInPage = require('./readBodyHint.browser.js') as () => string;
 
 export type ProcessVacancyResult = 'success' | 'fail' | 'skip' | 'captcha';
 
 async function settle(ms = TIMEOUTS.SHORT): Promise<void> {
     await new Promise((r) => setTimeout(r, ms));
+}
+
+function isNavContextError(error: unknown): boolean {
+    const msg = error instanceof Error ? error.message : String(error);
+    return /Execution context was destroyed|most likely because of a navigation|Cannot find context/i.test(msg);
+}
+
+/** Magritte often navigates away right after «Откликнуться» — wait before the next evaluate. */
+async function awaitPostSubmitSettle(page: Page): Promise<void> {
+    await Promise.race([
+        page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 4_000 }).catch(() => null),
+        settle(1_200),
+    ]);
+}
+
+async function detectApplyOutcomeSafe(page: Page): Promise<ApplyDetectResult> {
+    try {
+        return await detectApplyOutcome(page);
+    } catch (error) {
+        if (!isNavContextError(error)) throw error;
+        await settle(600);
+        return detectApplyOutcome(page);
+    }
 }
 
 async function saveSkip(
@@ -195,19 +225,20 @@ export async function processVacancy({
             return 'fail';
         }
 
-        await settle(TIMEOUTS.SHORT);
+        // Submit often triggers Magritte navigation — settle before any page.evaluate.
+        await awaitPostSubmitSettle(page);
 
         // Detect success BEFORE dismissApplyExtras — Magritte toasts are the marker and get closed.
-        let outcome = await detectApplyOutcome(page);
+        let outcome = await detectApplyOutcomeSafe(page);
         for (let i = 0; i < 5 && !outcome.success && !outcome.captcha && !outcome.formInvalid; i++) {
             await settle(400);
-            outcome = await detectApplyOutcome(page);
+            outcome = await detectApplyOutcomeSafe(page);
         }
 
-        await dismissApplyExtras(page);
+        await dismissApplyExtras(page).catch(() => undefined);
         if (!outcome.success && !outcome.captcha && !outcome.formInvalid) {
             await settle(400);
-            outcome = await detectApplyOutcome(page);
+            outcome = await detectApplyOutcomeSafe(page);
         }
 
         if (outcome.captcha) {
@@ -243,9 +274,7 @@ export async function processVacancy({
             return 'success';
         }
 
-        const bodyHint = await page
-            .evaluate(() => (document.body?.innerText || '').replace(/\s+/g, ' ').slice(0, 220))
-            .catch(() => '');
+        const bodyHint = await page.evaluate(readBodyHintInPage).catch(() => '');
         stage('outcome miss', bodyHint || 'empty body');
         await page.screenshot({ path: `screenshot-no-success-${data.id}.png` }).catch(() => null);
 
@@ -257,6 +286,35 @@ export async function processVacancy({
         stage('vacancy exception', `${data.id} · ${msg.slice(0, 180)}`);
         await page.screenshot({ path: 'screenshot-during.png' }).catch(() => null);
         console.error('An error during the processing of a vacancy:', error);
+
+        // Post-submit Magritte navigation often looks like a hard fail while «Вы откликнулись» is already on screen.
+        if (isNavContextError(error)) {
+            await settle(800);
+            const recovered = await detectApplyOutcomeSafe(page).catch(() => null);
+            if (recovered?.success) {
+                stage('nav recover', `success · ${data.id}`);
+                await saveSuccess(data, userId, counters, vacancyRepo);
+                await leaveApplySurface(page, serpUrl).catch(() => undefined);
+                return 'success';
+            }
+            const early = await detectEarlyPreflight(page).catch(() => null);
+            if (early === 'already') {
+                stage('nav recover', `already · ${data.id}`);
+                data.vacancy_status = VACANCY_STATUS.SUCCESS;
+                await vacancyRepo.saveVacancy(data, userId).catch(() => undefined);
+                counters.skippedCount++;
+                await leaveApplySurface(page, serpUrl).catch(() => undefined);
+                return 'skip';
+            }
+            const hint = await page.evaluate(readBodyHintInPage).catch(() => '');
+            if (hint && (APPLY_SUCCESS_RE.test(hint) || /Вы\s+откликнулись/i.test(hint))) {
+                stage('nav recover', `body success · ${data.id}`);
+                await saveSuccess(data, userId, counters, vacancyRepo);
+                await leaveApplySurface(page, serpUrl).catch(() => undefined);
+                return 'success';
+            }
+        }
+
         await leaveApplySurface(page, serpUrl).catch(() => undefined);
         const reason = `exception:${msg.replace(/\s+/g, ' ').slice(0, 96)}`;
         await saveFail(data, userId, counters, vacancyRepo, reason).catch(() => undefined);
