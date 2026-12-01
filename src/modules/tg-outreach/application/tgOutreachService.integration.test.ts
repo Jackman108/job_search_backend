@@ -79,13 +79,15 @@ function createMemoryOutreach() {
             drafts.set(id, next);
             return { ok: true as const, draft: next };
         },
-        send(userId: string, id: string, mode: 'log' | 'mailto' | 'smtp') {
+        send(userId: string, id: string, mode: 'log' | 'mailto' | 'smtp', smtpConfigured = false) {
             const d = drafts.get(id);
             if (!d || d.userId !== userId) return { ok: false as const, status: 404 as const };
             const gate = assertCanSend(d.status);
             if (!gate.ok) return { ok: false as const, status: 409 as const, code: gate.code };
             const outcome = resolveSendOutcome(mode, d);
-            if (!outcome.ok) return { ok: false as const, status: 400 as const, code: outcome.code };
+            if (outcome.mode === 'smtp' && !smtpConfigured) {
+                return { ok: false as const, status: 400 as const, code: 'SMTP_NOT_CONFIGURED' as const };
+            }
             const next: TgOutreachDraft = {
                 ...d,
                 status: 'sent',
@@ -94,7 +96,12 @@ function createMemoryOutreach() {
                 updatedAt: new Date().toISOString(),
             };
             drafts.set(id, next);
-            return { ok: true as const, draft: next, mailtoUrl: outcome.mailtoUrl, mode: outcome.mode };
+            return {
+                ok: true as const,
+                draft: next,
+                mailtoUrl: outcome.mode === 'mailto' ? outcome.mailtoUrl : undefined,
+                mode: outcome.mode,
+            };
         },
         list(userId: string) {
             return [...drafts.values()].filter((d) => d.userId === userId);
@@ -127,7 +134,7 @@ describe('tgOutreach integration (memory)', () => {
         assert.equal(api.list('user-1')[0].status, 'sent');
     });
 
-    it('returns mailto URL and blocks empty ids / smtp', () => {
+    it('returns mailto URL; smtp needs config then can send', () => {
         const api = createMemoryOutreach();
         const { created } = api.createDrafts('user-2', ['11']);
         api.approve('user-2', created[0].id);
@@ -136,11 +143,13 @@ describe('tgOutreach integration (memory)', () => {
         if (mail.ok) assert.match(mail.mailtoUrl || '', /^mailto:/);
 
         const again = createMemoryOutreach();
-        again.approve('u', 'missing');
         const smtpPath = again.createDrafts('u', ['11']);
         again.approve('u', smtpPath.created[0].id);
-        const smtp = again.send('u', smtpPath.created[0].id, 'smtp');
-        assert.equal(smtp.ok, false);
-        if (!smtp.ok) assert.equal(smtp.code, 'SMTP_LATER');
+        const missing = again.send('u', smtpPath.created[0].id, 'smtp', false);
+        assert.equal(missing.ok, false);
+        if (!missing.ok) assert.equal(missing.code, 'SMTP_NOT_CONFIGURED');
+        const okSmtp = again.send('u', smtpPath.created[0].id, 'smtp', true);
+        assert.equal(okSmtp.ok, true);
+        if (okSmtp.ok) assert.equal(okSmtp.mode, 'smtp');
     });
 });

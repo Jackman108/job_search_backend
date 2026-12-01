@@ -28,19 +28,15 @@ export function buildMailtoUrl(input: { toEmail: string; subject: string; body: 
     return `mailto:${encodeURIComponent(input.toEmail)}?subject=${encodeURIComponent(input.subject)}&body=${encodeURIComponent(input.body)}`;
 }
 
+export type SendOutcome =
+    { ok: true; mode: 'log' } | { ok: true; mode: 'mailto'; mailtoUrl: string } | { ok: true; mode: 'smtp' };
+
+/** Pure mode routing — SMTP transport is applied by the service/mailer. */
 export function resolveSendOutcome(
     mode: TgOutreachSendMode,
     draft: { toEmail: string; subject: string; body: string },
-): { ok: true; mode: 'log' | 'mailto'; mailtoUrl?: string } | { ok: false; code: 'SMTP_LATER'; message: string } {
-    if (mode === 'smtp') {
-        return {
-            ok: false,
-            code: 'SMTP_LATER',
-            message: 'SMTP send not configured yet (phase 1: log|mailto).',
-        };
-    }
-    if (mode === 'mailto') {
-        return { ok: true, mode: 'mailto', mailtoUrl: buildMailtoUrl(draft) };
-    }
+): SendOutcome {
+    if (mode === 'smtp') return { ok: true, mode: 'smtp' };
+    if (mode === 'mailto') return { ok: true, mode: 'mailto', mailtoUrl: buildMailtoUrl(draft) };
     return { ok: true, mode: 'log' };
 }

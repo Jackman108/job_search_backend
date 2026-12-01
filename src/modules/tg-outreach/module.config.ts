@@ -1,4 +1,5 @@
 import type { TgOutreachSendMode } from './domain/types.js';
+import { readSmtpConfig } from './infra/smtpMailer.js';
 
 export const tgOutreachConfig = {
     defaultListLimit: 50,
@@ -14,8 +15,8 @@ export function resolveSendMode(raw?: string | null): TgOutreachSendMode {
 }
 
 export function validateTgOutreachConfig(): void {
-    const mode = resolveSendMode();
-    if (mode === 'smtp') {
-        // Phase 1: SMTP not wired — callers must reject until SMTP env lands.
+    if (resolveSendMode() === 'smtp' && !readSmtpConfig()) {
+        // Soft warn at boot — send endpoint still returns SMTP_NOT_CONFIGURED.
+        console.warn('[tg-outreach] TG_OUTREACH_SEND_MODE=smtp but SMTP_HOST/USER/PASS incomplete');
     }
 }
