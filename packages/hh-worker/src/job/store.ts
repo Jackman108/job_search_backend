@@ -16,6 +16,7 @@ import type {
     VacancySource,
 } from '@market-hunter/contracts';
 import { isValidHhJobId } from './jobId.js';
+import { afterJobPersisted } from './redisJobMirror.js';
 
 const JOBS_DIR = process.env.HH_JOBS_DIR
     ? path.resolve(process.env.HH_JOBS_DIR)
@@ -129,6 +130,8 @@ export function writeJob(job: HhJob): void {
         }
         fs.renameSync(tmp, p);
     }
+    // S5b: optional Redis mirror + Bull publish (file remains claim/read SoT).
+    afterJobPersisted(safe);
 }
 
 export function readJob(id: string): HhJob | null {
