@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import { SELECTORS, TIMEOUTS, VACANCY_STATUS } from '@market-hunter/hh-worker/config';
 import { ProcessVacancyParams } from '@market-hunter/hh-worker/types';
 import type { VacancyRepo } from '../../../job/vacancyRepo.types.js';
@@ -12,6 +13,11 @@ import { ensureSerpReady } from './ensureSerpReady.js';
 import { fillNativeValue } from './fillNativeValue.js';
 import { submitApplyResponse } from './submitApplyResponse.js';
 import { waitForApplySurface } from './waitForApplySurface.js';
+
+const require = createRequire(import.meta.url);
+const clickResponseLinkTopInPage = require('./clickResponseLinkTop.browser.js') as (sels: typeof SELECTORS) => void;
+const clickCoverLetterToggleInPage = require('./clickCoverLetterToggle.browser.js') as () => boolean;
+const visibleCaptchaInPage = require('./visibleCaptcha.browser.js') as (sels: typeof SELECTORS) => boolean;
 
 export type ProcessVacancyResult = 'success' | 'fail' | 'skip' | 'captcha';
 
@@ -133,17 +139,7 @@ export async function processVacancy({
             }
         }
 
-        await page.evaluate((selectors) => {
-            const visible = (el: Element | null) => {
-                if (!el) return false;
-                const style = window.getComputedStyle(el);
-                if (style.display === 'none' || style.visibility === 'hidden') return false;
-                return el.getClientRects().length > 0;
-            };
-            const hasPopup = visible(document.querySelector(selectors.RESPONSE_SUBMIT));
-            const top = document.querySelector(selectors.RESPONSE_LINK_TOP) as HTMLElement | null;
-            if (top && visible(top) && !hasPopup) top.click();
-        }, SELECTORS);
+        await page.evaluate(clickResponseLinkTopInPage, SELECTORS);
         await settle();
 
         const early = await detectEarlyPreflight(page);
@@ -167,25 +163,8 @@ export async function processVacancy({
         stage('cover letter', String(data.id));
         let coverToggle = await scrollToElementIfNotFound(page, SELECTORS.COVER_LETTER_TOGGLE);
         if (!coverToggle) {
-            // Magritte: «Добавить сопроводительное» or full-page «Добавить» next to letter label.
-            const opened = await page
-                .evaluate(() => {
-                    const nodes = Array.from(document.querySelectorAll('a, button, [role="button"], span'));
-                    const norm = (el: Element) => (el.textContent || '').replace(/\s+/g, ' ').trim();
-                    let hit = nodes.find((el) => /^Добавить сопроводительн/i.test(norm(el))) as HTMLElement | undefined;
-                    if (!hit) {
-                        const letterLabel = nodes.find((el) => /^Сопроводительное письмо$/i.test(norm(el)));
-                        const root = letterLabel?.closest('section, form, div') || letterLabel?.parentElement;
-                        if (root) {
-                            hit = Array.from(root.querySelectorAll('a, button, [role="button"], span')).find((el) =>
-                                /^Добавить$/i.test(norm(el)),
-                            ) as HTMLElement | undefined;
-                        }
-                    }
-                    hit?.click();
-                    return Boolean(hit);
-                })
-                .catch(() => false);
+            // Magritte: «Добавить сопроводительное» or full-page «Добавить» (plain .browser.js — no tsx __name).
+            const opened = await page.evaluate(clickCoverLetterToggleInPage).catch(() => false);
             if (!opened) {
                 const pierced = await page.$('::-p-text(Добавить сопроводительное)').catch(() => null);
                 if (pierced) await pierced.click().catch(() => undefined);
@@ -231,18 +210,7 @@ export async function processVacancy({
 
         if (outcome.captcha) {
             const src = await readCaptchaSrc(page);
-            const hasVisibleCaptcha = await page
-                .evaluate((sels) => {
-                    const visible = (el: Element | null) => {
-                        if (!el) return false;
-                        const style = window.getComputedStyle(el);
-                        if (style.display === 'none' || style.visibility === 'hidden') return false;
-                        return el.getClientRects().length > 0;
-                    };
-                    const imgs = Array.from(document.querySelectorAll(sels.CAPTCHA_IMAGE));
-                    return imgs.some((img) => visible(img)) || visible(document.querySelector(sels.CAPTCHA_INPUT));
-                }, SELECTORS)
-                .catch(() => false);
+            const hasVisibleCaptcha = await page.evaluate(visibleCaptchaInPage, SELECTORS).catch(() => false);
 
             // Hidden Magritte captcha markup on vacancy pages — do not block the queue.
             if (!src && !hasVisibleCaptcha) {

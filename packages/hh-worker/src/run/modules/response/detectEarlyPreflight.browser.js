@@ -24,9 +24,7 @@ module.exports = function detectEarlyPreflightInPage(selectors, successReSource)
     }
 
     var hidden = document.querySelector(selectors.HIDDEN_RESUME_WARNING);
-    var hiddenText = /резюме\s+скрыто|скрыто[еe]?\s+резюме|откройте\s+резюме|сделайте\s+резюме\s+видимым/i.test(
-        body,
-    );
+    var hiddenText = /резюме\s+скрыто|скрыто[еe]?\s+резюме|откройте\s+резюме|сделайте\s+резюме\s+видимым/i.test(body);
     if (!stillApply && ((hidden && isVisible(hidden)) || hiddenText)) {
         return 'hidden_resume';
     }
