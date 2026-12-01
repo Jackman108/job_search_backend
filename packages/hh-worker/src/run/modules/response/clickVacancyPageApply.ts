@@ -34,7 +34,7 @@ export async function clickVacancyPageApply(page: Page, vacancyUrl: string): Pro
         })
         .catch(() => null);
     await Promise.race([nav, titled]);
-    await settle(TIMEOUTS.SHORT * 2);
+    await settle(400);
 
     await page
         .evaluate((cookieSel: string) => {
@@ -42,7 +42,6 @@ export async function clickVacancyPageApply(page: Page, vacancyUrl: string): Pro
             if (btn) btn.click();
         }, SELECTORS.COOKIE_ACCEPT)
         .catch(() => undefined);
-    await settle();
 
     // Title must be read before apply — response UI replaces vacancy H1 / document.title.
     const title = await readVacancyPageTitle(page);
@@ -69,6 +68,6 @@ export async function clickVacancyPageApply(page: Page, vacancyUrl: string): Pro
         return { ok: false, title, via: hit?.via };
     }
 
-    await settle(TIMEOUTS.SHORT * 2);
+    await settle(400);
     return { ok: true, title, via: hit.via };
 }
