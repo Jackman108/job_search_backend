@@ -60,9 +60,16 @@ async function saveSuccess(
 }
 
 async function leaveApplySurface(page: ProcessVacancyParams['page'], serpUrl?: string): Promise<void> {
-    await dismissApplyExtras(page);
-    await settle();
-    await ensureSerpReady(page, serpUrl);
+    // Bound teardown — Magritte modal / shadow dismiss must not stall the apply loop.
+    const tearDown = async () => {
+        await dismissApplyExtras(page);
+        await settle();
+        await ensureSerpReady(page, serpUrl);
+    };
+    await Promise.race([
+        tearDown().catch(() => undefined),
+        new Promise<void>((resolve) => setTimeout(resolve, TIMEOUTS.MODAL)),
+    ]);
 }
 
 export async function processVacancy({
@@ -107,6 +114,8 @@ export async function processVacancy({
             if (retry.ok) surfaceReady = await waitForApplySurface(page);
         }
         if (!surfaceReady) {
+            const dbgUrl = page.url();
+            stage('apply surface miss', `${data.id} · ${dbgUrl}`);
             await page.screenshot({ path: `screenshot-no-surface-${data.id}.png` }).catch(() => null);
             await saveFail(data, userId, counters, vacancyRepo, 'apply_surface_missing');
             await leaveApplySurface(page, serpUrl);
@@ -158,17 +167,29 @@ export async function processVacancy({
         stage('cover letter', String(data.id));
         let coverToggle = await scrollToElementIfNotFound(page, SELECTORS.COVER_LETTER_TOGGLE);
         if (!coverToggle) {
-            // Magritte modal: «Добавить сопроводительное» without stable data-qa.
-            await page
+            // Magritte: «Добавить сопроводительное» or full-page «Добавить» next to letter label.
+            const opened = await page
                 .evaluate(() => {
                     const nodes = Array.from(document.querySelectorAll('a, button, [role="button"], span'));
-                    const hit = nodes.find((el) =>
-                        /Добавить сопроводительн/i.test((el.textContent || '').replace(/\s+/g, ' ').trim()),
-                    ) as HTMLElement | undefined;
+                    const norm = (el: Element) => (el.textContent || '').replace(/\s+/g, ' ').trim();
+                    let hit = nodes.find((el) => /^Добавить сопроводительн/i.test(norm(el))) as HTMLElement | undefined;
+                    if (!hit) {
+                        const letterLabel = nodes.find((el) => /^Сопроводительное письмо$/i.test(norm(el)));
+                        const root = letterLabel?.closest('section, form, div') || letterLabel?.parentElement;
+                        if (root) {
+                            hit = Array.from(root.querySelectorAll('a, button, [role="button"], span')).find((el) =>
+                                /^Добавить$/i.test(norm(el)),
+                            ) as HTMLElement | undefined;
+                        }
+                    }
                     hit?.click();
                     return Boolean(hit);
                 })
                 .catch(() => false);
+            if (!opened) {
+                const pierced = await page.$('::-p-text(Добавить сопроводительное)').catch(() => null);
+                if (pierced) await pierced.click().catch(() => undefined);
+            }
         } else {
             await coverToggle.click().catch(() => undefined);
         }
