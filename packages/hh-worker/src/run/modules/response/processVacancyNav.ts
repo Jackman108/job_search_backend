@@ -36,7 +36,13 @@ export async function detectApplyOutcomeSafe(page: Page): Promise<ApplyDetectRes
     } catch (error) {
         if (!isNavContextError(error)) throw error;
         await settle(600);
-        return detectApplyOutcome(page);
+        try {
+            return await detectApplyOutcome(page);
+        } catch (retryError) {
+            if (!isNavContextError(retryError)) throw retryError;
+            // Still mid-navigation — caller (or outer catch) recovers via recoverAfterNavContextError.
+            return { success: false, captcha: false, formInvalid: false };
+        }
     }
 }
 

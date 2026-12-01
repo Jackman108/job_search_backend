@@ -21,8 +21,7 @@ export async function applyStealth(page: Page): Promise<void> {
             get: () => undefined,
         });
 
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const w = window as any;
+        const w = window as Window & { chrome?: { runtime: object } };
         w.chrome = w.chrome || { runtime: {} };
 
         Object.defineProperty(navigator, 'languages', {
@@ -35,8 +34,7 @@ export async function applyStealth(page: Page): Promise<void> {
 
         const originalQuery = window.navigator.permissions?.query?.bind(window.navigator.permissions);
         if (originalQuery) {
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            (window.navigator.permissions as any).query = (parameters: PermissionDescriptor) =>
+            window.navigator.permissions.query = (parameters: PermissionDescriptor) =>
                 parameters.name === 'notifications'
                     ? Promise.resolve({ state: Notification.permission } as PermissionStatus)
                     : originalQuery(parameters);
