@@ -283,10 +283,13 @@ export async function processVacancy({
         await saveFail(data, userId, counters, vacancyRepo, outcome.formInvalid ? 'form_invalid' : 'no_success_marker');
         return 'fail';
     } catch (error) {
+        const msg = error instanceof Error ? error.message : String(error);
+        stage('vacancy exception', `${data.id} · ${msg.slice(0, 180)}`);
         await page.screenshot({ path: 'screenshot-during.png' }).catch(() => null);
         console.error('An error during the processing of a vacancy:', error);
         await leaveApplySurface(page, serpUrl).catch(() => undefined);
-        await saveFail(data, userId, counters, vacancyRepo, 'exception').catch(() => undefined);
+        const reason = `exception:${msg.replace(/\s+/g, ' ').slice(0, 96)}`;
+        await saveFail(data, userId, counters, vacancyRepo, reason).catch(() => undefined);
         return 'fail';
     }
 }

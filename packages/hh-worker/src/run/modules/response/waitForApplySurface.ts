@@ -1,46 +1,8 @@
 import { Page } from 'puppeteer';
 import { SELECTORS, TIMEOUTS } from '@market-hunter/hh-worker/config';
 
-/** Resolve true on first success; false when all miss or deadline hits. */
-function firstTrue(probes: Promise<boolean>[], timeoutMs: number): Promise<boolean> {
-    return new Promise((resolve) => {
-        let pending = probes.length;
-        if (pending === 0) {
-            resolve(false);
-            return;
-        }
-        let settled = false;
-        const finish = (value: boolean) => {
-            if (settled) return;
-            settled = true;
-            clearTimeout(timer);
-            resolve(value);
-        };
-        const timer = setTimeout(() => finish(false), timeoutMs);
-        for (const probe of probes) {
-            probe.then(
-                (hit) => {
-                    if (hit) finish(true);
-                    else if (--pending === 0) finish(false);
-                },
-                () => {
-                    if (--pending === 0) finish(false);
-                },
-            );
-        }
-    });
-}
-
-/**
- * After «Откликнуться», Magritte may take a beat to mount letter / submit / questions.
- * Returns false if the vacancy page still looks untouched (CTA only).
- *
- * Magritte 2026 mounts the response UI in a closed shadow tree often enough that
- * `document.querySelector` / `body.innerText` miss it — Puppeteer text selectors
- * (`::-p-text`) pierce shadow roots, so race those with the light-DOM probe.
- */
-export async function waitForApplySurface(page: Page, timeout = TIMEOUTS.MODAL): Promise<boolean> {
-    const lightDom = page
+async function lightDomApplySurface(page: Page, timeout: number): Promise<boolean> {
+    const handle = await page
         .waitForFunction(
             (sels) => {
                 const visible = (el: Element | null) => {
@@ -87,21 +49,33 @@ export async function waitForApplySurface(page: Page, timeout = TIMEOUTS.MODAL):
             { timeout },
             SELECTORS,
         )
-        .then(() => true)
-        .catch(() => false);
+        .catch(() => null);
+    return Boolean(handle);
+}
 
-    // Shadow-piercing text probes (Puppeteer 22 `::-p-text`).
-    const shadowTexts = [
+/**
+ * After «Откликнуться», Magritte may take a beat to mount letter / submit / questions.
+ *
+ * Prefer sequential shadow-piercing text probes (`::-p-text`) — Magritte often mounts
+ * the response UI in a closed shadow tree. Avoid racing many long waits (they fight
+ * the next page.evaluate/click and show up as vacancy `exception`).
+ */
+export async function waitForApplySurface(page: Page, timeout = TIMEOUTS.MODAL): Promise<boolean> {
+    const pierceBudget = Math.min(8_000, Math.max(2_000, Math.floor(timeout / 2)));
+    const pierceTexts = [
         'Отклик на вакансию',
         'Добавить сопроводительное',
         'Резюме для отклика',
         'Сопроводительное письмо',
-    ].map((text) =>
-        page
-            .waitForSelector(`::-p-text(${text})`, { timeout, visible: true })
+    ];
+    for (const text of pierceTexts) {
+        const hit = await page
+            .waitForSelector(`::-p-text(${text})`, { timeout: pierceBudget, visible: true })
             .then(() => true)
-            .catch(() => false),
-    );
+            .catch(() => false);
+        if (hit) return true;
+    }
 
-    return firstTrue([lightDom, ...shadowTexts], timeout + 500);
+    const remaining = Math.max(3_000, timeout - pierceBudget);
+    return lightDomApplySurface(page, remaining);
 }

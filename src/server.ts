@@ -25,7 +25,9 @@ process.on('unhandledRejection', (reason) => {
         // S1: fail-fast in production if HH_CRED_KEY missing/weak; warn+dev key locally.
         resolveHhCredKey();
         if (process.env.NODE_ENV !== 'production') {
-            logger.info('Dev mode: nodemon watches src + packages/hh-worker (restart on change)');
+            logger.info(
+                'Dev mode: tsx watch on src + hh-worker job/lib/config/bin (not run/ — apply scenarios load in detached worker)',
+            );
         }
         const httpServer = await startHttpServer({ port: PORTS.api });
         await startWebSocketServer({ app: httpServer, wsPort: PORTS.ws });
