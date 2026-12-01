@@ -2825,6 +2825,34 @@
         }
       }
     },
+    "/config": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Public client config (enabled optional features)",
+        "responses": {
+          "200": {
+            "description": "Feature flags; core HH flow is always on and not listed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "features": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/vacancy": {
       "get": {
         "summary": "Получить список вакансий",
