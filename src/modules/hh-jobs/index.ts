@@ -25,6 +25,8 @@ export { hhEnqueueRateLimit, resetHhEnqueueRateLimit } from './http/hhEnqueueRat
 export { cancelJobsForUser } from './infrastructure/worker/cancelJobs.js';
 export { spawnWorker } from './infrastructure/worker/spawnWorker.js';
 export {
+    JOBS_DIR,
+    listJobs,
     enqueueTgIngest,
     enqueueTgSiteApply,
     enqueueSjSerp,
