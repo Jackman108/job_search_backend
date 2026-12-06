@@ -5,6 +5,7 @@ import { registerHhJobRoutes } from './http/hhJob.routes.js';
 export { HhJobController } from './http/HhJobController.js';
 export { hhJobsConfig } from './module.config.js';
 export {
+    DailyApplyCapError,
     enqueueApply,
     enqueueFeedbackRefresh,
     enqueueResumeSync,

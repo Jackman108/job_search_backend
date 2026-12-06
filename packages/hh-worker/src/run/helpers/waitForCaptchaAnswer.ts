@@ -1,6 +1,7 @@
 import { Page } from 'puppeteer';
 import { SELECTORS, TIMEOUTS } from '@market-hunter/hh-worker/config';
 import { readJob, takeCaptchaAnswer, updateJob } from '../../job/store.js';
+import fs from 'fs';
 import {
     captchaImagePath,
     isCaptchaImageReady,
@@ -228,7 +229,18 @@ export async function waitAndSubmitCaptchaAnswer(jobId: string, page: Page, capt
     return false;
 }
 
+/** Drop captcha PNG after answer / cancel / skip (retention-lite). */
+export function removeCaptchaImage(jobId: string): void {
+    try {
+        const file = captchaImagePath(jobId);
+        if (fs.existsSync(file)) fs.unlinkSync(file);
+    } catch (err) {
+        console.warn(`removeCaptchaImage(${jobId})`, err instanceof Error ? err.message : err);
+    }
+}
+
 function clearAwaiting(jobId: string, lastEvent: string): void {
+    removeCaptchaImage(jobId);
     try {
         updateJob(jobId, {
             awaitingCaptcha: false,

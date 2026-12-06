@@ -8,7 +8,7 @@ export function wipeUserJobs(userId: string): { cancelled: number; removedFiles:
     let removedFiles = 0;
     for (const job of listJobs().filter((j) => j.userId === userId)) {
         const base = path.join(JOBS_DIR, job.id);
-        for (const p of [`${base}.json`, `${base}.captcha-answer`]) {
+        for (const p of [`${base}.json`, `${base}.captcha-answer`, `${base}-captcha.png`]) {
             try {
                 if (fs.existsSync(p)) {
                     fs.unlinkSync(p);

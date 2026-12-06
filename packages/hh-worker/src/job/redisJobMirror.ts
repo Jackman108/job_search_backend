@@ -50,14 +50,21 @@ function getQueue(): Queue | null {
     return queue;
 }
 
+function jobTtlSeconds(env: NodeJS.ProcessEnv = process.env): number {
+    const days = Number(env.HH_JOB_TTL_DAYS);
+    const n = Number.isFinite(days) && days > 0 ? days : 14;
+    return Math.floor(n * 24 * 60 * 60);
+}
+
 /** Persist job JSON + id set in Redis (fire-and-forget; file store remains claim SoT). */
 export function mirrorJobToRedis(job: HhJob): void {
     const client = getRedis();
     if (!client) return;
     const payload = JSON.stringify(job);
+    const ttl = jobTtlSeconds();
     void client
         .multi()
-        .set(JOB_KEY(job.id), payload)
+        .set(JOB_KEY(job.id), payload, 'EX', ttl)
         .sadd(JOB_SET, job.id)
         .exec()
         .catch((err) => console.warn('[hh-job-redis] mirror', err instanceof Error ? err.message : err));

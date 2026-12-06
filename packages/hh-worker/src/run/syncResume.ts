@@ -1,6 +1,7 @@
 import * as dotenv from 'dotenv';
 import { Browser, Page } from 'puppeteer';
 import type { SyncResumeParams } from '@market-hunter/contracts';
+import { hhResumesUrl } from '@market-hunter/hh-worker/config';
 import { isStopped, stop } from '@market-hunter/hh-worker/lib';
 import { authorize, initializeBrowser } from '@run';
 import type { ScenarioDeps } from '../job/processJob.deps.js';
@@ -12,7 +13,7 @@ import { mapHhResume } from './modules/resume/mapHhResume.js';
 
 dotenv.config();
 
-const RESUMES_URL = 'https://hh.ru/applicant/resumes';
+const RESUMES_URL = hhResumesUrl();
 
 export async function syncResume(
     { userId, email, password }: SyncResumeParams,

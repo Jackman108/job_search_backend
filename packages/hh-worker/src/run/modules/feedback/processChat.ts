@@ -1,4 +1,4 @@
-import { SELECTORS_CHAT, TIMEOUTS } from '@market-hunter/hh-worker/config';
+import { getHhChatikOrigin, SELECTORS_CHAT, TIMEOUTS } from '@market-hunter/hh-worker/config';
 import { ProcessChatParams } from '@market-hunter/hh-worker/types';
 import {
     extractFeedbackData,
@@ -76,28 +76,34 @@ export async function processChat({
     if (!title_company) title_company = listMeta?.title_company || '';
 
     const apiStateName = await page
-        .evaluate(async (id) => {
-            try {
-                const res = await fetch(`https://chatik.hh.ru/chatik/api/chat_data?chatId=${id}`, {
-                    credentials: 'include',
-                    headers: { Accept: 'application/json' },
-                });
-                if (!res.ok) return '';
-                const data = (await res.json()) as {
-                    messages?: {
-                        items?: Array<{ workflow_transition?: { applicant_state?: { name?: string; id?: string } } }>;
+        .evaluate(
+            async (id, chatikBase) => {
+                try {
+                    const res = await fetch(`${chatikBase}/chatik/api/chat_data?chatId=${id}`, {
+                        credentials: 'include',
+                        headers: { Accept: 'application/json' },
+                    });
+                    if (!res.ok) return '';
+                    const data = (await res.json()) as {
+                        messages?: {
+                            items?: Array<{
+                                workflow_transition?: { applicant_state?: { name?: string; id?: string } };
+                            }>;
+                        };
                     };
-                };
-                const items = data.messages?.items || [];
-                for (let i = items.length - 1; i >= 0; i--) {
-                    const st = items[i]?.workflow_transition?.applicant_state;
-                    if (st?.name || st?.id) return st.name || st.id || '';
+                    const items = data.messages?.items || [];
+                    for (let i = items.length - 1; i >= 0; i--) {
+                        const st = items[i]?.workflow_transition?.applicant_state;
+                        if (st?.name || st?.id) return st.name || st.id || '';
+                    }
+                } catch {
+                    /* ignore */
                 }
-            } catch {
-                /* ignore */
-            }
-            return '';
-        }, chatId)
+                return '';
+            },
+            chatId,
+            getHhChatikOrigin(),
+        )
         .catch(() => '');
 
     const feedback_text = textHandle

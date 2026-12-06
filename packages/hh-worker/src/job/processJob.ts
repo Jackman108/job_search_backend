@@ -6,7 +6,29 @@ import { createJobStoreBroadcast } from './jobStoreBroadcast.js';
 import { processBoardContourJob } from './processBoardContour.js';
 import { processBoardFeedbackJob } from './processBoardFeedback.js';
 import type { ProcessJobDeps } from './processJob.deps.js';
-import { claimQueuedJob, readJob, updateJob } from './store.js';
+import { HhAccountRestrictedError } from '../run/helpers/accountRestrict.js';
+import { claimQueuedJob, listJobs, readJob, updateJob } from './store.js';
+
+function killOnRestrictEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+    const raw = (env.HH_KILL_ON_RESTRICT ?? '1').trim().toLowerCase();
+    return raw !== '0' && raw !== 'false' && raw !== 'no';
+}
+
+/** Cancel other queued/running jobs for the same user (security-lite kill-switch). */
+function cancelSiblingJobs(userId: string, exceptId: string, reason: string): void {
+    for (const job of listJobs()) {
+        if (job.userId !== userId || job.id === exceptId) continue;
+        if (job.status !== 'queued' && job.status !== 'running') continue;
+        updateJob(job.id, {
+            status: 'cancelled',
+            finishedAt: new Date().toISOString(),
+            error: reason,
+            lastEvent: reason,
+            lastEventAt: new Date().toISOString(),
+            awaitingCaptcha: false,
+        });
+    }
+}
 
 type CredPayload = { userId: string; email: string; password: string };
 
@@ -199,6 +221,20 @@ export async function processJob(id: string, deps: ProcessJobDeps): Promise<void
                 lastEventAt: new Date().toISOString(),
                 awaitingCaptcha: false,
             });
+            return;
+        }
+        if (err instanceof HhAccountRestrictedError && killOnRestrictEnabled()) {
+            const reason = `Kill-switch: ${message}`;
+            cancelSiblingJobs(job.userId, id, reason);
+            updateJob(id, {
+                status: 'error',
+                finishedAt: new Date().toISOString(),
+                error: reason,
+                lastEvent: reason,
+                lastEventAt: new Date().toISOString(),
+                awaitingCaptcha: false,
+            });
+            broadcast.broadcast(`HH job ${id} restricted: ${message}`);
             return;
         }
         updateJob(id, {

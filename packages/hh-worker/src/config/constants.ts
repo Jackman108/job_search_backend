@@ -1,3 +1,5 @@
+import { hhChatikHomeUrl } from './hhOrigin.js';
+
 export const TIMEOUTS = {
     SHORT: 1000,
     /** HH headless nav often exceeds 60s even when plain HTTPS is fine. */
@@ -106,7 +108,9 @@ export const APPLY_SUCCESS_RE =
     /Вы\s+откликнулись|Отклик\s+отправлен|Отклик\s+доставлен|Ваш\s+отклик|Резюме\s+отправлено|Мы\s+отправили\s+ваше\s+резюме|уже\s+откликались|Откликнулись|отклик\s+на\s+вакансию\s+отправлен/i;
 
 export const SELECTORS_CHAT = {
-    CHAT_URL: 'https://chatik.hh.ru/?hhtmSource=chat_page&hhtmFrom=chat',
+    get CHAT_URL() {
+        return hhChatikHomeUrl();
+    },
     CHAT_CARD: 'a[data-qa^="chatik-open-chat-"]',
     /** Left chat list scroll container (Magritte chatik). */
     CHAT_LIST_SCROLL: '[class*="chatik-list"], [data-qa*="chatik-list"], aside, [class*="chats-list"]',

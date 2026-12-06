@@ -22,3 +22,14 @@ node scripts/verify-hh-login.mjs
 ```
 
 No real credentials; does not submit login.
+
+## `purge-hh-jobs.mjs` (retention-lite)
+
+Delete aged `{id}.json` + `.captcha-answer` + `-captcha.png` under `HH_JOBS_DIR` / `.hh-jobs`.
+
+```bash
+yarn purge:hh-jobs
+PURGE_DRY_RUN=1 HH_JOB_TTL_DAYS=14 yarn purge:hh-jobs
+```
+
+No cron — run manually or Task Scheduler.

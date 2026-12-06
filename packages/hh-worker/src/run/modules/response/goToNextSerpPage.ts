@@ -2,6 +2,7 @@ import { Page } from 'puppeteer';
 import { SELECTORS, TIMEOUTS } from '@market-hunter/hh-worker/config';
 import { delayBetweenPages } from '@market-hunter/hh-worker/lib';
 import { stage } from '../../helpers/stageLog.js';
+import { debugScreenshot } from '../../helpers/debugScreenshot.js';
 
 async function isPagerNextEnabled(page: Page): Promise<boolean> {
     return page
@@ -26,7 +27,7 @@ export async function goToNextSerpPage(page: Page): Promise<boolean> {
     if (!(await isPagerNextEnabled(page))) return false;
 
     stage('next page');
-    await page.screenshot({ path: 'next_page.png' }).catch(() => undefined);
+    await debugScreenshot(page, 'next_page.png');
 
     const beforeHref = page.url();
     const beforeFirstId = await page
