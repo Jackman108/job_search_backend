@@ -99,9 +99,13 @@ export type HhApplyEndReason = 'last_page' | 'page_cap' | 'apply_cap' | 'dry_run
 
 /** Apply-run totals persisted on the job file (start found + finish modal). */
 export interface HhApplySummary {
+    /** max(foundListed, processed) — never undercounts success+skip+fail. */
     found?: number;
+    /** SERP header «Найдено N» after filters. */
     foundListed?: number;
+    /** Page-1 applyable cards not already in DB (after virtualization warm). */
     applyablePage1?: number;
+    /** Unique SERP applyable cards already in DB seen this run (not total DB size). */
     alreadyInDb?: number;
     success: number;
     skipped: number;

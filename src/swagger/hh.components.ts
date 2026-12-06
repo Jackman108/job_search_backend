@@ -137,16 +137,16 @@
  *           properties:
  *             found:
  *               type: integer
- *               description: Alias of foundListed (legacy)
+ *               description: max(foundListed, processed) for modal consistency
  *             foundListed:
  *               type: integer
  *               description: SERP header total after filters
  *             applyablePage1:
  *               type: integer
- *               description: Page-1 cards not already in DB at announce
+ *               description: Page-1 applyable cards not already in DB at announce
  *             alreadyInDb:
  *               type: integer
- *               description: Skip-set size at announce
+ *               description: Unique SERP applyable already in DB seen this run (not total DB size)
  *             success:
  *               type: integer
  *             skipped:

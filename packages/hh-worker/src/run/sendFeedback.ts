@@ -33,8 +33,10 @@ function persistApplySummary(
     const foundListed = foundExtra?.foundListed ?? prev?.foundListed;
     const applyablePage1 = foundExtra?.applyablePage1 ?? prev?.applyablePage1;
     const alreadyInDb = foundExtra?.alreadyInDb ?? prev?.alreadyInDb;
+    const processed = success + skipped + failed;
+    const resolvedFound = Math.max(found || 0, prev?.found || 0, foundListed || 0, processed) || undefined;
     const summary = {
-        found: found || prev?.found || foundListed || undefined,
+        found: resolvedFound,
         foundListed: foundListed || undefined,
         applyablePage1,
         alreadyInDb,
@@ -45,7 +47,8 @@ function persistApplySummary(
         endReason,
         failReasons: counters.failReasons ?? prev?.failReasons,
     };
-    const foundBit = summary.found ? `, найдено было ${summary.found}` : '';
+    const listedBit = summary.foundListed ? `, в выдаче ${summary.foundListed}` : '';
+    const processedBit = processed > 0 ? `, обработано ${processed}` : '';
     const failBit = failed > 0 ? `, ошибки ${failed}` : '';
     const head =
         endReason === 'aborted' || endReason === 'stopped'
@@ -57,7 +60,7 @@ function persistApplySummary(
                 : endReason === 'dry_run'
                   ? 'Dry-run: вакансии найдены без откликов'
                   : 'Поиск вакансий окончен';
-    const lastEvent = `${head}: откликов ${success}, пропущено ${skipped}${failBit}${foundBit}`;
+    const lastEvent = `${head}: откликов ${success}, пропущено ${skipped}${failBit}${listedBit}${processedBit}`;
     updateJob(jobId, {
         summary,
         lastEvent,
