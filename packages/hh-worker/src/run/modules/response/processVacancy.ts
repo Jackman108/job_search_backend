@@ -9,6 +9,8 @@ import { detectEarlyPreflight, isSubmitDisabled } from './detectApplyState.js';
 import { dismissApplyExtras } from './dismissApplyExtras.js';
 import { ensureSerpReady } from './ensureSerpReady.js';
 import { fillNativeValue } from './fillNativeValue.js';
+import { accountRestrictMatches, HhAccountRestrictedError } from '../../helpers/accountRestrict.js';
+import { debugScreenshot } from '../../helpers/debugScreenshot.js';
 import {
     awaitPostSubmitSettle,
     detectApplyOutcomeSafe,
@@ -73,7 +75,7 @@ export async function processVacancy({
         }
         if (!surfaceReady) {
             stage('apply surface miss', `${data.id} · ${page.url()}`);
-            await page.screenshot({ path: `screenshot-no-surface-${data.id}.png` }).catch(() => null);
+            await debugScreenshot(page, `screenshot-no-surface-${data.id}.png`);
             await saveFail(data, userId, counters, vacancyRepo, 'apply_surface_missing');
             await leaveApplySurface(page, serpUrl);
             return 'fail';
@@ -161,7 +163,7 @@ export async function processVacancy({
                 outcome = { ...outcome, captcha: false };
             } else {
                 broadcast.broadcast('CAPTCHA mid-apply — waiting for POST /jobs/:id/captcha');
-                await page.screenshot({ path: 'screenshot-CAPTCHA-apply.png' }).catch(() => null);
+                await debugScreenshot(page, 'screenshot-CAPTCHA-apply.png');
                 const solved = await waitAndSubmitCaptchaAnswer(jobId, page, src);
                 if (!solved) {
                     await saveFail(data, userId, counters, vacancyRepo, 'captcha');
@@ -186,14 +188,17 @@ export async function processVacancy({
 
         const bodyHint = await page.evaluate(readBodyHintInPage).catch(() => '');
         stage('outcome miss', bodyHint || 'empty body');
-        await page.screenshot({ path: `screenshot-no-success-${data.id}.png` }).catch(() => null);
+        if (accountRestrictMatches(bodyHint)) {
+            throw new HhAccountRestrictedError('HH account restricted (mid-apply)');
+        }
+        await debugScreenshot(page, `screenshot-no-success-${data.id}.png`);
         await leaveApplySurface(page, serpUrl);
         await saveFail(data, userId, counters, vacancyRepo, outcome.formInvalid ? 'form_invalid' : 'no_success_marker');
         return 'fail';
     } catch (error) {
         const msg = error instanceof Error ? error.message : String(error);
         stage('vacancy exception', `${data.id} · ${msg.slice(0, 180)}`);
-        await page.screenshot({ path: 'screenshot-during.png' }).catch(() => null);
+        await debugScreenshot(page, 'screenshot-during.png');
         console.error('An error during the processing of a vacancy:', error);
 
         if (isNavContextError(error)) {

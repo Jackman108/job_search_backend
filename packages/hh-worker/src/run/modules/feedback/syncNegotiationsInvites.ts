@@ -1,5 +1,5 @@
 import { Page } from 'puppeteer';
-import { TIMEOUTS } from '@market-hunter/hh-worker/config';
+import { getHhChatikOrigin, hhNegotiationsUrls, TIMEOUTS } from '@market-hunter/hh-worker/config';
 import type { ChatListMeta } from './getChatListMeta.js';
 
 /**
@@ -9,12 +9,7 @@ import type { ChatListMeta } from './getChatListMeta.js';
  * Note: page.evaluate must not use named function/const bindings — tsx keepNames
  * injects `__name(...)` which is undefined in the browser context.
  */
-const INVITE_URLS = [
-    'https://hh.ru/applicant/negotiations?state=INTERVIEW',
-    'https://hh.ru/applicant/negotiations?status=interview',
-    'https://hh.ru/applicant/negotiations?status=invitations',
-    'https://hh.ru/applicant/negotiations?state=INVITATION',
-];
+const INVITE_URLS = hhNegotiationsUrls();
 
 type BrowserInviteRow = {
     chatId: number;
@@ -34,7 +29,8 @@ export async function syncNegotiationsInvites(page: Page): Promise<ChatListMeta[
             await page.goto(url, { waitUntil: 'domcontentloaded', timeout: TIMEOUTS.LONG });
             await new Promise((r) => setTimeout(r, TIMEOUTS.SHORT * 2));
 
-            const rows = await page.evaluate(() => {
+            const chatikOrigin = getHhChatikOrigin();
+            const rows = await page.evaluate((chatikBase) => {
                 const out: BrowserInviteRow[] = [];
 
                 const anchors = Array.from(
@@ -88,9 +84,9 @@ export async function syncNegotiationsInvites(page: Page): Promise<ChatListMeta[
                         href: chatHref
                             ? chatHref.startsWith('http')
                                 ? chatHref
-                                : `https://chatik.hh.ru${chatHref}`
+                                : `${chatikBase}${chatHref}`
                             : chatId
-                              ? `https://chatik.hh.ru/chat/${chatId}`
+                              ? `${chatikBase}/chat/${chatId}`
                               : vacHref || '',
                         title_vacancy: title,
                         title_company: company,
@@ -100,7 +96,7 @@ export async function syncNegotiationsInvites(page: Page): Promise<ChatListMeta[
                 }
 
                 return out;
-            });
+            }, chatikOrigin);
 
             for (const row of rows) {
                 const key = row.chatId || 0;

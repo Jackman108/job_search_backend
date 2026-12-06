@@ -14,25 +14,43 @@ import { cancelJobsForUser } from '../infrastructure/worker/cancelJobs.js';
 import { queueGetFeedback, queueSendFeedback, queueSyncResume } from '../infrastructure/worker/enqueue.js';
 import { JOBS_DIR, listJobs, readJob, updateJob, writeCaptchaAnswer } from '../infrastructure/worker/jobStore.js';
 import { hhJobsConfig } from '../module.config.js';
+import { checkDailyApplyCap } from '../domain/dailyApplyCap.js';
 import { toPublicJobListItem, toPublicJobStatus } from '../domain/publicJob.js';
 
-/** One Chrome session per kind per user — supersede older queued/running same-kind jobs. */
-function supersedeSameKind(userId: string, kind: 'sendFeedback' | 'getFeedback' | 'syncResume'): void {
-    cancelJobsForUser(userId, { kinds: [kind] });
+/**
+ * Security-lite: at most one active HH job per user (all kinds).
+ * Older queued/running jobs are cancelled before enqueue.
+ */
+function supersedeAllActive(userId: string): void {
+    cancelJobsForUser(userId);
+}
+
+export class DailyApplyCapError extends Error {
+    readonly status = 429 as const;
+    constructor(message: string) {
+        super(message);
+        this.name = 'DailyApplyCapError';
+    }
 }
 
 export function enqueueApply(payload: SendFeedbackParams, opts?: { source?: VacancySource }): { jobId: string } {
-    supersedeSameKind(payload.userId, 'sendFeedback');
-    return queueSendFeedback(payload, opts);
+    const gate = checkDailyApplyCap(payload.userId);
+    if (!gate.ok) throw new DailyApplyCapError(gate.message);
+    const capped =
+        typeof payload.applyCap === 'number' && payload.applyCap > 0
+            ? Math.min(Math.floor(payload.applyCap), gate.remaining)
+            : gate.remaining;
+    supersedeAllActive(payload.userId);
+    return queueSendFeedback({ ...payload, applyCap: capped }, opts);
 }
 
 export function enqueueFeedbackRefresh(payload: GetFeedbackParams): { jobId: string } {
-    supersedeSameKind(payload.userId, 'getFeedback');
+    supersedeAllActive(payload.userId);
     return queueGetFeedback(payload);
 }
 
 export function enqueueResumeSync(payload: SyncResumeParams): { jobId: string } {
-    supersedeSameKind(payload.userId, 'syncResume');
+    supersedeAllActive(payload.userId);
     return queueSyncResume(payload);
 }
 
@@ -96,9 +114,9 @@ export function submitCaptchaAnswer(jobId: string, userId: string, answer: strin
     if (!owned.job.awaitingCaptcha) {
         return { ok: false, status: 409, message: 'Job is not awaiting a CAPTCHA answer.' };
     }
+    // Side-channel file only — never persist the answer in job JSON.
     writeCaptchaAnswer(jobId, answer);
     updateJob(jobId, {
-        captchaAnswer: answer,
         lastEvent: 'CAPTCHA answer submitted',
         lastEventAt: new Date().toISOString(),
     });

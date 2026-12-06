@@ -2,6 +2,7 @@ import { createRequire } from 'node:module';
 import { Page } from 'puppeteer';
 import { SELECTORS, TIMEOUTS } from '@market-hunter/hh-worker/config';
 import { readVacancyPageTitle } from '../../helpers/readVacancyPageTitle.js';
+import { debugScreenshot } from '../../helpers/debugScreenshot.js';
 
 const require = createRequire(import.meta.url);
 const clickVacancyPageApplyInPage = require('./clickVacancyPageApply.browser.js') as (sels: string[]) => {
@@ -64,7 +65,7 @@ export async function clickVacancyPageApply(page: Page, vacancyUrl: string): Pro
 
     if (!hit?.ok) {
         console.log(`clickVacancyPageApply miss via=${hit?.via ?? 'unknown'}`);
-        await page.screenshot({ path: 'screenshot-vacancy-page-no-apply.png' }).catch(() => null);
+        await debugScreenshot(page, 'screenshot-vacancy-page-no-apply.png');
         return { ok: false, title, via: hit?.via };
     }
 

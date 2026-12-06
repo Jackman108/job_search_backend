@@ -5,10 +5,12 @@ import type { JobBroadcast } from '../../job/broadcast.types.js';
 import { clickByExactText } from './clickByExactText.js';
 import { clickDomSelector } from './clickDom.js';
 import { stage } from './stageLog.js';
+import { accountRestrictMatches, HhAccountRestrictedError } from './accountRestrict.js';
 import { loginErrorTextMatches, loginTransientReloadMatches } from './loginErrorText.js';
 import { waitAndSubmitCaptchaAnswer } from './waitForCaptchaAnswer.js';
 import { clickFirstSelector } from './waitForFirstSelector.js';
 import { waitMagritteLoaderGone } from './waitMagritteReady.js';
+import { debugScreenshot } from './debugScreenshot.js';
 
 const LABEL_SUBMIT = 'Войти';
 
@@ -61,7 +63,13 @@ async function throwCredentialOrTransient(
     afterTransientRetry: boolean,
 ): Promise<never> {
     const body = await readBodyText(page);
-    await page.screenshot({ path: 'screenshot-ERROR.png' }).catch(() => null);
+    await debugScreenshot(page, 'screenshot-ERROR.png');
+
+    if (accountRestrictMatches(body)) {
+        broadcast.broadcast('ERROR HH account restricted — kill-switch');
+        await stop(browser);
+        throw new HhAccountRestrictedError('HH account restricted (login page)');
+    }
 
     if (!afterTransientRetry && loginTransientReloadMatches(body)) {
         broadcast.broadcast('ERROR Magritte reload toast — retry login once');
@@ -85,7 +93,7 @@ async function handleCaptchaGate(page: Page, browser: Browser, broadcast: JobBro
         }, SELECTORS.CAPTCHA_IMAGE)
         .catch(() => '');
     broadcast.broadcast(`CAPTCHA detected restart ${captchaSrc || 'local-image'}`);
-    await page.screenshot({ path: 'screenshot-CAPTCHA.png' }).catch(() => null);
+    await debugScreenshot(page, 'screenshot-CAPTCHA.png');
 
     const solved = await waitAndSubmitCaptchaAnswer(jobId, page, captchaSrc || '');
     if (!solved) {
@@ -137,7 +145,7 @@ export async function submitAndDetectBlockers(
     await settle(TIMEOUTS.SHORT * 2);
     // Magritte paints Войти as a spinner; race outcomes only after it settles.
     await waitMagritteLoaderGone(page, TIMEOUTS.LONG);
-    await page.screenshot({ path: 'screenshot-authorize1.png' }).catch(() => null);
+    await debugScreenshot(page, 'screenshot-authorize1.png');
 
     const leftLogin = page
         .waitForFunction(() => !location.pathname.includes('/account/login'), { timeout: TIMEOUTS.LONG })
@@ -217,7 +225,7 @@ export async function submitAndDetectBlockers(
     const stillPassword = await page.$(SELECTORS.PASSWORD_INPUT);
     const stillForm = await page.$(SELECTORS.ACCOUNT_LOGIN_FORM);
     if (stillForm && stillPassword) {
-        await page.screenshot({ path: 'screenshot-authorize-stuck.png' }).catch(() => null);
+        await debugScreenshot(page, 'screenshot-authorize-stuck.png');
         const body = await readBodyText(page);
         if (loginTransientReloadMatches(body) || (await pageHasBadCredentials(page))) {
             await throwCredentialOrTransient(page, browser, broadcast, afterTransientRetry);

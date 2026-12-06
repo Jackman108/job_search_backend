@@ -1,8 +1,9 @@
-import { SELECTORS, TIMEOUTS } from '@market-hunter/hh-worker/config';
+import { hhLoginUrl, SELECTORS, TIMEOUTS } from '@market-hunter/hh-worker/config';
 import { Browser, Page } from 'puppeteer';
 import type { JobBroadcast } from '../job/broadcast.types.js';
 import { clickByExactText } from './helpers/clickByExactText.js';
 import { clickDomHandle, clickDomSelector } from './helpers/clickDom.js';
+import { debugScreenshot } from './helpers/debugScreenshot.js';
 import { dismissPreLoginOverlays } from './helpers/dismissPreLoginOverlays.js';
 import { fillControlledInput } from './helpers/fillControlledInput.js';
 import { MagritteLoginTransientError, submitAndDetectBlockers } from './helpers/loginBlockers.js';
@@ -10,7 +11,7 @@ import { stage } from './helpers/stageLog.js';
 import { clickFirstSelector } from './helpers/waitForFirstSelector.js';
 import { waitLoginCredentialStep, waitMagritteLoaderGone } from './helpers/waitMagritteReady.js';
 
-const HH_LOGIN_URL = 'https://hh.ru/account/login';
+const HH_LOGIN_URL = hhLoginUrl();
 
 /** Magritte RU labels (2026) — exact text; never English «LOGIN». */
 const LABEL = {
@@ -75,7 +76,7 @@ async function passAccountTypeGate(page: Page): Promise<void> {
         ready = await waitLoginCredentialStep(page, TIMEOUTS.MODAL);
     }
     if (!ready) {
-        await page.screenshot({ path: 'screenshot-authorize-account-type.png' }).catch(() => null);
+        await debugScreenshot(page, 'screenshot-authorize-account-type.png');
         throw new Error('HH login: credential step did not appear after account-type submit');
     }
 }
@@ -124,7 +125,7 @@ async function leavePhonePasswordStep(page: Page): Promise<boolean> {
             visible: true,
         })) || (await clickByExactText(page, 'Назад', { timeout: TIMEOUTS.SHORT }));
     if (!back) {
-        await page.screenshot({ path: 'screenshot-authorize-phone-stuck.png' }).catch(() => null);
+        await debugScreenshot(page, 'screenshot-authorize-phone-stuck.png');
         throw new Error('HH login: phone profile password step and go-back not found');
     }
     await settle();
@@ -165,7 +166,7 @@ async function chooseEmailCredential(page: Page): Promise<void> {
     if (!emailType) {
         const byText = await clickByExactText(page, LABEL.EMAIL_TAB, { timeout: TIMEOUTS.SEARCH });
         if (!byText && !(await page.$(SELECTORS.EMAIL_INPUT))) {
-            await page.screenshot({ path: 'screenshot-authorize-email-tab.png' }).catch(() => null);
+            await debugScreenshot(page, 'screenshot-authorize-email-tab.png');
             throw new Error('HH login: credential-type-email / Почта control not found');
         }
     }
@@ -261,12 +262,12 @@ export async function authorize(
                 return;
             } catch (retryError) {
                 console.error('Error during authorization (after Magritte reload retry):', retryError);
-                await page.screenshot({ path: 'screenshot-authorize-fail.png' }).catch(() => null);
+                await debugScreenshot(page, 'screenshot-authorize-fail.png');
                 throw retryError;
             }
         }
         console.error('Error during authorization:', error);
-        await page.screenshot({ path: 'screenshot-authorize-fail.png' }).catch(() => null);
+        await debugScreenshot(page, 'screenshot-authorize-fail.png');
         throw error;
     }
 }

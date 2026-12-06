@@ -9,6 +9,7 @@ import { isStopped, stop } from '@market-hunter/hh-worker/lib';
 import { authorize, initializeBrowser, navigateAndProcessVacancies, searchForVacancy } from '@run';
 import { launchHhBrowser } from './helpers/launchHhBrowser.js';
 import { stage } from './helpers/stageLog.js';
+import { debugScreenshot } from './helpers/debugScreenshot.js';
 
 dotenv.config();
 
@@ -133,7 +134,7 @@ export async function sendFeedback(
             applyablePage1: stats.applyablePage1,
             alreadyInDb: stats.alreadyInDb,
         };
-        await page.screenshot({ path: 'screenshot-navigate.png' }).catch(() => null);
+        await debugScreenshot(page, 'screenshot-navigate.png');
         persistApplySummary(deps.jobId, counters, pages, deps.broadcast, found, endReason, foundExtra);
     } catch (err) {
         // Still expose partial totals when the run aborts mid-way.

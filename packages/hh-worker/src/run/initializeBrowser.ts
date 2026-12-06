@@ -5,6 +5,7 @@ import type { JobBroadcast } from '../job/broadcast.types.js';
 import { clearBrowserSession } from './helpers/clearBrowserSession.js';
 import { dismissPreLoginOverlays } from './helpers/dismissPreLoginOverlays.js';
 import { stage } from './helpers/stageLog.js';
+import { debugScreenshot } from './helpers/debugScreenshot.js';
 
 async function gotoWithRetry(page: Page, vacancyUrl: string): Promise<void> {
     // HH sometimes stalls past 60s under headless even when curl/IWR returns 200.
@@ -62,7 +63,7 @@ export async function initializeBrowser(vacancyUrl: string, browser: Browser, pa
         const title = await page.title().catch(() => '');
         if (/ошибка|unavailable|just a moment/i.test(title)) {
             broadcast.broadcast('hh closed');
-            await page.screenshot({ path: 'screenshot-closed.png' }).catch(() => null);
+            await debugScreenshot(page, 'screenshot-closed.png');
             await stop(browser);
             throw new Error(`HH page unavailable (title=${title || 'empty'})`);
         }

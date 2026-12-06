@@ -1,17 +1,18 @@
 import type { Page } from 'puppeteer';
-import { TIMEOUTS } from '@market-hunter/hh-worker/config';
+import { getHhApiOrigin, hhResumesUrl, TIMEOUTS } from '@market-hunter/hh-worker/config';
 
 /**
  * After HH login: take the first applicant resume (API preferred, DOM fallback for id).
  */
 export async function fetchFirstHhResume(page: Page): Promise<Record<string, unknown>> {
-    await page.goto('https://hh.ru/applicant/resumes', {
+    await page.goto(hhResumesUrl(), {
         waitUntil: 'domcontentloaded',
         timeout: Math.max(TIMEOUTS.LONG, 90_000),
     });
     await new Promise((r) => setTimeout(r, TIMEOUTS.SHORT));
 
-    const fromApi = await page.evaluate(async () => {
+    const apiOrigin = getHhApiOrigin();
+    const fromApi = await page.evaluate(async (apiBase) => {
         const tryFetch = async (url: string) => {
             const res = await fetch(url, {
                 credentials: 'include',
@@ -21,11 +22,11 @@ export async function fetchFirstHhResume(page: Page): Promise<Record<string, unk
             return (await res.json()) as Record<string, unknown>;
         };
 
-        const mine = await tryFetch('https://api.hh.ru/resumes/mine');
+        const mine = await tryFetch(`${apiBase}/resumes/mine`);
         if (mine && Array.isArray(mine.items) && mine.items.length > 0) {
             const first = mine.items[0] as { id?: string };
             if (first?.id) {
-                const full = await tryFetch(`https://api.hh.ru/resumes/${first.id}`);
+                const full = await tryFetch(`${apiBase}/resumes/${first.id}`);
                 if (full && typeof full === 'object') return full;
             }
             return mine.items[0] as Record<string, unknown>;
@@ -36,8 +37,8 @@ export async function fetchFirstHhResume(page: Page): Promise<Record<string, unk
         const href = (card || anyResume)?.href || '';
         const m = href.match(/\/resume\/([^/?#]+)/);
         if (!m) return null;
-        return tryFetch(`https://api.hh.ru/resumes/${m[1]}`);
-    });
+        return tryFetch(`${apiBase}/resumes/${m[1]}`);
+    }, apiOrigin);
 
     if (fromApi && typeof fromApi === 'object') {
         return fromApi;

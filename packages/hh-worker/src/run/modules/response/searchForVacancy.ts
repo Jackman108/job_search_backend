@@ -1,6 +1,7 @@
 import { Page } from 'puppeteer';
 import { SELECTORS, TIMEOUTS } from '@market-hunter/hh-worker/config';
 import { stage } from '../../helpers/stageLog.js';
+import { debugScreenshot } from '../../helpers/debugScreenshot.js';
 
 /** Magritte may rename search control — keep data-qa primary + common fallbacks. */
 const SEARCH_INPUT_SELECTORS = [
@@ -87,7 +88,7 @@ export async function searchForVacancy({ page, position, vacancyUrl }: SearchFor
         return serpUrl;
     } catch (error) {
         console.error('Error when searching for a vacancy:', error);
-        await page.screenshot({ path: 'screenshot-search-fail.png' }).catch(() => null);
+        await debugScreenshot(page, 'screenshot-search-fail.png');
         throw error;
     }
 }

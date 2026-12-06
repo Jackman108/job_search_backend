@@ -8,6 +8,7 @@ import { isStopped, stop } from '@market-hunter/hh-worker/lib';
 import { authorize, navigateAndProcessChats, initializeBrowser } from '@run';
 import { launchHhBrowser } from './helpers/launchHhBrowser.js';
 import { stage } from './helpers/stageLog.js';
+import { debugScreenshot } from './helpers/debugScreenshot.js';
 
 dotenv.config();
 
@@ -26,7 +27,7 @@ export async function getFeedback(
 
         stage('login');
         await authorize(page, email, password, browser, deps.broadcast, deps.jobId);
-        await page.screenshot({ path: 'screenshot-authorize.png' });
+        await debugScreenshot(page, 'screenshot-authorize.png');
         if (isStopped()) {
             stage('stopped', 'before chats');
             await stop(browser);
