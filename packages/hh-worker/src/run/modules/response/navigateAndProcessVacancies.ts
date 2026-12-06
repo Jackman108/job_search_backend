@@ -1,14 +1,13 @@
 import { HH_SCRAPE } from '@market-hunter/hh-worker/config';
 import { NavigateAndProcessVacanciesParams } from '@market-hunter/hh-worker/types';
 import { delayBeforeApply, isStopped, readApplyCap, stop } from '@market-hunter/hh-worker/lib';
-import { updateJob } from '../../../job/store.js';
 import { patchLiveApplySummary } from '../../helpers/patchLiveApplySummary.js';
 import { stage } from '../../helpers/stageLog.js';
+import { announceApplyFound } from './announceApplyFound.js';
 import { ensureSerpReady } from './ensureSerpReady.js';
 import { getVacancies } from './getVacancies.js';
 import { goToNextSerpPage } from './goToNextSerpPage.js';
 import { processVacancy } from './processVacancy.js';
-import { readSerpFoundCount } from './readSerpFoundCount.js';
 
 export type ApplyLoopStats = {
     pages: number;
@@ -42,8 +41,12 @@ export async function navigateAndProcessVacancies({
     let currentPage = 0;
     let consecutiveApplyFailures = 0;
     const maxPages = HH_SCRAPE.TOTAL_PAGES;
-    /** Already handled (DB + this run) — meet again on SERP → skip, do not re-apply. */
+    /** Stable DB skip set — never grows with this run's applies. */
+    const dbIds = new Set<number>();
+    /** DB + this run — meet again on SERP → skip, do not re-apply. */
     const processedIds = new Set<number>();
+    /** Unique SERP applyable ids already in DB that we saw this run. */
+    const seenAlreadyInDb = new Set<number>();
     let liveSerpUrl = serpUrl || page.url();
     let pagesVisited = 0;
     let found = 0;
@@ -56,9 +59,12 @@ export async function navigateAndProcessVacancies({
         const vacanciesFromDb = await vacancyRepo.getVacanciesUser(userId);
         for (const vacancy of vacanciesFromDb) {
             const id = toVacancyId(vacancy.id);
-            if (id) processedIds.add(id);
+            if (id) {
+                dbIds.add(id);
+                processedIds.add(id);
+            }
         }
-        stage('skip set', `${processedIds.size} already in DB`);
+        stage('skip set', `${dbIds.size} already in DB`);
     } catch (err) {
         console.error(`Error retrieving vacancies for user ${userId}: ${err}`);
         throw err instanceof Error ? err : new Error(String(err));
@@ -79,41 +85,22 @@ export async function navigateAndProcessVacancies({
             liveSerpUrl = page.url();
 
             if (!announcedFound) {
-                const listed = await readSerpFoundCount(page);
-                const applyableNow = (await getVacancies(page)).filter(({ data }) => {
-                    const id = toVacancyId(data.id);
-                    return id !== null && !processedIds.has(id);
-                }).length;
-                foundListed = listed;
-                applyablePage1 = applyableNow;
-                alreadyInDb = processedIds.size;
-                found = listed > 0 ? listed : applyableNow;
-                const lastEvent =
-                    listed > 0
-                        ? `Найдено ${listed} вакансий (к отклику на стр.1: ${applyableNow}, уже в базе: ${processedIds.size})`
-                        : `Найдено ${applyableNow} вакансий к отклику на стр.1 (уже в базе: ${processedIds.size})`;
-                updateJob(jobId, {
-                    lastEvent,
-                    lastEventAt: new Date().toISOString(),
-                    summary: {
-                        found,
-                        foundListed: listed > 0 ? listed : undefined,
-                        applyablePage1: applyableNow,
-                        alreadyInDb: processedIds.size,
-                        success: 0,
-                        skipped: 0,
-                        failed: 0,
-                        pages: 0,
-                    },
-                });
-                broadcast.broadcast(lastEvent);
-                stage('found', lastEvent);
+                const snap = await announceApplyFound({ page, jobId, dbIds, broadcast });
+                found = snap.found;
+                foundListed = snap.foundListed;
+                applyablePage1 = snap.applyablePage1;
+                alreadyInDb = snap.alreadyInDb;
                 announcedFound = true;
             }
 
             // Always take the next live card — never iterate stale ElementHandles.
             while (!isStopped()) {
-                const remaining = (await getVacancies(page)).filter(({ data }) => {
+                const visible = await getVacancies(page);
+                for (const { data } of visible) {
+                    const id = toVacancyId(data.id);
+                    if (id !== null && dbIds.has(id)) seenAlreadyInDb.add(id);
+                }
+                const remaining = visible.filter(({ data }) => {
                     const id = toVacancyId(data.id);
                     return id !== null && !processedIds.has(id);
                 });
@@ -224,12 +211,15 @@ export async function navigateAndProcessVacancies({
         endReason: 'last_page' | 'page_cap' | 'apply_cap' | 'dry_run' | 'stopped',
         pages = pagesVisited,
     ): ApplyLoopStats {
+        const processed = counters.successfullySubmittedCount + counters.skippedCount + counters.failedCount;
+        const dbSkip = Math.max(alreadyInDb, seenAlreadyInDb.size);
         return {
             pages,
-            found,
+            // Never leave found < cards we actually handled (virtualization undercount).
+            found: Math.max(found, foundListed, processed),
             foundListed: foundListed || undefined,
             applyablePage1: announcedFound ? applyablePage1 : undefined,
-            alreadyInDb: announcedFound ? alreadyInDb : undefined,
+            alreadyInDb: announcedFound ? dbSkip : undefined,
             endReason,
         };
     }
