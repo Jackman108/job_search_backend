@@ -86,9 +86,20 @@ export async function navigateAndProcessChats({
     if (!isStopped()) {
         const inviteRows = await syncNegotiationsInvites(page);
         mergeMeta(metas, inviteRows);
-        // Rows without chatId: still persist via vacancy title later if we can resolve.
+        // chatId=0 rows can't PK-upsert; fold invite status onto matching title in metas.
         for (const row of inviteRows.filter((r) => !r.chatId && r.title_vacancy)) {
-            console.log(`Invite without chatId (title-only): ${row.title_vacancy}`);
+            const want = sanitizeVacancyTitle(row.title_vacancy);
+            let matched = false;
+            for (const meta of metas.values()) {
+                if (sanitizeVacancyTitle(meta.title_vacancy) !== want) continue;
+                if (statusRank(row.statusRaw) < statusRank(meta.statusRaw)) {
+                    meta.statusRaw = row.statusRaw;
+                }
+                matched = true;
+            }
+            if (!matched) {
+                console.log(`Invite without chatId (title-only, unmatched): ${row.title_vacancy}`);
+            }
         }
         console.log(`After negotiations invites: ${metas.size} chats`);
         // Return to chatik for open/enrich.
@@ -97,7 +108,11 @@ export async function navigateAndProcessChats({
             .catch(() => undefined);
     }
 
-    const list = [...metas.values()].slice(0, maxChats);
+    // Cap by Map insertion order used to drop invite/reject rows that arrived last
+    // (API pages fill first). Prefer terminal/advanced statuses before slice.
+    const list = [...metas.values()]
+        .sort((a, b) => statusRank(a.statusRaw) - statusRank(b.statusRaw))
+        .slice(0, maxChats);
     console.log(`Chat metas ready: ${list.length} (cap=${maxChats})`);
 
     for (const meta of list) {

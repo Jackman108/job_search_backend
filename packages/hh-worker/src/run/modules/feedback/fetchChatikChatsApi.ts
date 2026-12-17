@@ -4,9 +4,13 @@ import type { ChatListMeta } from './getChatListMeta.js';
 
 type ApiChatRow = {
     id?: string | number;
+    negotiationId?: string | number;
+    negotiation_id?: string | number;
+    topicId?: string | number;
     display?: { title?: string; subtitle?: string };
     lastMessage?: { text?: string };
     messages?: { last?: { body?: { text?: { content?: string } }; text?: string } };
+    resources?: { negotiations?: string | number | Array<string | number> };
 };
 
 type BrowserChatRow = {
@@ -76,14 +80,29 @@ export async function fetchChatikChatsApi(page: Page, maxPages = 8): Promise<Cha
                         let company = item.display?.subtitle || '';
                         let statusRaw = '';
 
-                        for (const neg of Object.values(negotiations)) {
-                            const st = neg?.applicant_state || neg?.state;
-                            if (st?.name) statusRaw = st.name;
-                            if (st?.id) {
+                        // Bind negotiation state to THIS chat only.
+                        // Scanning all resources.negotiations bled one status onto every row.
+                        const negRefs: Array<string | number> = [];
+                        if (item.negotiationId != null) negRefs.push(item.negotiationId);
+                        if (item.negotiation_id != null) negRefs.push(item.negotiation_id);
+                        if (item.topicId != null) negRefs.push(item.topicId);
+                        const itemNeg = item.resources?.negotiations;
+                        if (Array.isArray(itemNeg)) negRefs.push(...itemNeg);
+                        else if (itemNeg != null) negRefs.push(itemNeg);
+                        negRefs.push(chatId);
+
+                        for (const ref of negRefs) {
+                            const neg = negotiations[String(ref)];
+                            if (!neg) continue;
+                            const st = neg.applicant_state || neg.state;
+                            if (!st) continue;
+                            if (st.name) statusRaw = st.name;
+                            if (st.id) {
                                 if (/interview|invitation/i.test(st.id)) statusRaw = st.name || 'Собеседование';
                                 if (/discard/i.test(st.id)) statusRaw = st.name || 'Отказ';
                                 if (/response/i.test(st.id) && !statusRaw) statusRaw = st.name || 'Отклик на вакансию';
                             }
+                            break;
                         }
 
                         for (const v of Object.values(vacancies)) {

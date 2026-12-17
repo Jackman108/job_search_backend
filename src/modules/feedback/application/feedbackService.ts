@@ -1,6 +1,6 @@
 import type { FeedbackData } from '@market-hunter/hh-worker/types';
 import { broadcast } from '@server';
-import { executeQuery } from '../../../utils/index.js';
+import { executeQuery, pickBestFeedbackStatus } from '../../../utils/index.js';
 import { vacancyTableIdent } from '../../vacancies/index.js';
 import { feedbackTableIdent } from '../module.config.js';
 
@@ -38,6 +38,14 @@ export const saveChatFeedback = async (data: FeedbackData, userId: string): Prom
     const tableName = feedbackTableIdent();
     await ensureFeedbacksTable();
 
+    // List-sync often writes empty/weak API status before processChat; never
+    // clobber a stronger row already in DB (Приглашение/Отказ → Не рассмотрен).
+    const existing = await executeQuery<{ response_status: string | null }>(
+        `SELECT response_status FROM ${tableName} WHERE user_id = $1 AND id = $2`,
+        [userId, data.id],
+    );
+    const response_status = pickBestFeedbackStatus([existing[0]?.response_status || '', data.response_status || '']);
+
     const insertOrUpdateQuery = `
     INSERT INTO ${tableName} (
         user_id, id, vacancy_id, feedback_text, feedback_date, response_status, title_vacancy, title_company
@@ -58,7 +66,7 @@ export const saveChatFeedback = async (data: FeedbackData, userId: string): Prom
         data.vacancy_id,
         data.feedback_text,
         data.feedback_date,
-        data.response_status,
+        response_status,
         data.title_vacancy || null,
         data.title_company || null,
     ]);
