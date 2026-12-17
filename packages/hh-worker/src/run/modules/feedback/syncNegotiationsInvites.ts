@@ -76,8 +76,10 @@ export async function syncNegotiationsInvites(page: Page): Promise<ChatListMeta[
                     ) as HTMLElement | null;
                     const company = (companyEl?.innerText || '').trim();
 
+                    // Invite-filter pages can still include non-invite cards with a chat link;
+                    // never force «Собеседование» onto those.
                     const looksInvite = /собеседован|приглаш|интервью|interview|invitation/i.test(text);
-                    if (!looksInvite && !chatId) continue;
+                    if (!looksInvite) continue;
 
                     out.push({
                         chatId,
